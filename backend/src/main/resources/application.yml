@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: erp-karine
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:clinica_karine}
+    username: ${POSTGRES_USER:clinica}
+    password: ${POSTGRES_PASSWORD:clinica_dev_2026}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    open-in-view: false
+
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+server:
+  port: 8000
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:minha-chave-secreta-dev-trocar-em-producao-2026}
+    access-expiration-ms: 3600000    # 60 min
+    refresh-expiration-ms: 604800000 # 7 dias
+
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3001}

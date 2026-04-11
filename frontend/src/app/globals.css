@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Odoo-inspired palette — purple accent, clean whites */
+    --background: 0 0% 99%;
+    --foreground: 0 0% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
+
+    /* Primary: Odoo purple */
+    --primary: 320 30% 38%;
+    --primary-foreground: 0 0% 99%;
+
+    --secondary: 320 10% 95%;
+    --secondary-foreground: 320 20% 30%;
+
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 40%;
+
+    --accent: 320 10% 95%;
+    --accent-foreground: 320 20% 30%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 99%;
+
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 320 30% 38%;
+
+    /* Chart colors */
+    --chart-1: 320 30% 38%;
+    --chart-2: 160 40% 45%;
+    --chart-3: 250 40% 50%;
+    --chart-4: 40 70% 55%;
+    --chart-5: 300 30% 45%;
+
+    --radius: 0.5rem;
+
+    /* Sidebar — dark like Odoo */
+    --sidebar-background: 320 20% 18%;
+    --sidebar-foreground: 0 0% 92%;
+    --sidebar-primary: 0 0% 99%;
+    --sidebar-primary-foreground: 320 20% 18%;
+    --sidebar-accent: 320 18% 25%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 320 15% 28%;
+    --sidebar-ring: 320 25% 40%;
+
+    /* Semantic colors */
+    --success: 145 50% 42%;
+    --success-foreground: 0 0% 99%;
+    --warning: 40 80% 55%;
+    --warning-foreground: 0 0% 15%;
+    --info: 210 60% 50%;
+    --info-foreground: 0 0% 99%;
+  }
+
+  .dark {
+    --background: 0 0% 8%;
+    --foreground: 0 0% 95%;
+    --card: 0 0% 12%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 12%;
+    --popover-foreground: 0 0% 95%;
+
+    --primary: 320 30% 55%;
+    --primary-foreground: 0 0% 99%;
+
+    --secondary: 320 15% 18%;
+    --secondary-foreground: 0 0% 90%;
+
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 60%;
+
+    --accent: 320 12% 20%;
+    --accent-foreground: 0 0% 95%;
+
+    --destructive: 0 60% 55%;
+    --destructive-foreground: 0 0% 99%;
+
+    --border: 0 0% 20%;
+    --input: 0 0% 20%;
+    --ring: 320 30% 55%;
+
+    --chart-1: 320 30% 55%;
+    --chart-2: 160 35% 45%;
+    --chart-3: 250 35% 50%;
+    --chart-4: 40 60% 50%;
+    --chart-5: 300 25% 45%;
+
+    --sidebar-background: 320 15% 10%;
+    --sidebar-foreground: 0 0% 92%;
+    --sidebar-primary: 320 30% 55%;
+    --sidebar-primary-foreground: 0 0% 99%;
+    --sidebar-accent: 320 12% 18%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 320 10% 20%;
+    --sidebar-ring: 320 20% 40%;
+
+    --success: 145 45% 38%;
+    --success-foreground: 0 0% 99%;
+    --warning: 40 70% 50%;
+    --warning-foreground: 0 0% 12%;
+    --info: 210 50% 45%;
+    --info-foreground: 0 0% 99%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
