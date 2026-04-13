@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { planosApi } from "@/lib/api/planos";
-import type { PlanoSaude, PlanoSaudeRequest, Procedimento, ProcedimentoRequest } from "@/lib/types/plano";
+import type { PlanoSaude, PlanoSaudeRequest, ProcedimentoRequest } from "@/lib/types/plano";
 
 const TIPO_LABEL: Record<string, string> = {
   COOPERATIVA: "Cooperativa",

@@ -29,12 +29,6 @@ const TIPO_CONTRATO_LABEL: Record<string, string> = {
   AUTONOMO: "Autonomo",
 };
 
-const DATA_PAGAMENTO_LABEL: Record<string, string> = {
-  ULTIMO_DIA_UTIL: "Ultimo dia util",
-  DIA_5: "Dia 5",
-  DIA_7: "Dia 7",
-  DIA_15: "Dia 15",
-};
 
 function formatCpf(cpf: string) {
   return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
