@@ -26,6 +26,7 @@ public class LancamentoRequest {
     private LocalDate dataVencimento;
 
     private LocalDate dataPagamento;
+    private String formaPagamento;
     private Long planoSaudeId;
     private Long terapeutaId;
     private Long pacienteId;

@@ -44,6 +44,9 @@ public class PacienteService {
 
     @Transactional
     public PacienteResponse criar(PacienteRequest req) {
+        if (pacienteRepository.existsByCpf(req.getCpf())) {
+            throw new IllegalStateException("Ja existe um paciente cadastrado com este CPF");
+        }
         Paciente paciente = Paciente.builder()
             .nome(req.getNome())
             .cpf(req.getCpf())
@@ -59,6 +62,9 @@ public class PacienteService {
     @Transactional
     public PacienteResponse atualizar(Long id, PacienteRequest req) {
         Paciente paciente = findOrThrow(id);
+        if (!paciente.getCpf().equals(req.getCpf()) && pacienteRepository.existsByCpf(req.getCpf())) {
+            throw new IllegalStateException("Ja existe um paciente cadastrado com este CPF");
+        }
         paciente.setNome(req.getNome());
         paciente.setCpf(req.getCpf());
         paciente.setTelefone(req.getTelefone());

@@ -126,8 +126,8 @@ erp-karine/
   - plano (FK), codigoTuss, descricao, valor, requerAutorizacao, ativo
 - [x] DTOs + Service + Controller
   - Endpoint procedimentos por plano
-- [ ] Fixtures: carregar tabela TUSS basica (data.sql ou CommandLineRunner)
-- [ ] Testes
+- [x] Fixtures: carregar tabela TUSS basica via DataLoader (10 procedimentos para plano Particular)
+- [x] Testes (8 entity + 12 API = 20 testes)
 
 **Pronto quando:** cadastro de plano com tabela de procedimentos funciona, testes passam.
 
@@ -138,8 +138,9 @@ erp-karine/
 - [x] Spring Security com JWT (access 60min, refresh 7 dias)
 - [x] CORS configurado
 - [x] GlobalExceptionHandler para retornos limpos
-- [ ] @PreAuthorize por role nos endpoints
-- [ ] Testes: cada role so acessa o que pode
+- [x] @PreAuthorize por role nos endpoints (todos os 6 controllers)
+- [x] Testes: cada role so acessa o que pode (27 testes de autorização)
+- [x] GlobalExceptionHandler trata BadCredentialsException → 401
 
 **Pronto quando:** login retorna JWT, permissoes bloqueiam acesso correto por role, testes passam.
 
@@ -148,7 +149,7 @@ erp-karine/
 - [x] Tela Pacientes (lista, cadastro, edicao, vinculacao plano)
 - [x] Tela Terapeutas (lista, cadastro, dados bancarios)
 - [x] Tela Planos de Saude (lista, procedimentos editavel)
-- [ ] Componentes reutilizaveis (DataTable, FormModal, StatusBadge, CPFInput, MoneyInput)
+- [x] Componentes reutilizaveis (DataTable, FormModal, StatusBadge, CPFInput, MoneyInput)
 
 **Pronto quando:** cadastros funcionam end-to-end (frontend → API → banco).
 
@@ -160,23 +161,23 @@ erp-karine/
 - [x] Entity `Atendimento` com status, validacao pre-atendimento
 - [x] Service com validacao (inadimplente, carteirinha, autorizacao)
 - [x] Controller: CRUD + endpoints confirmar, realizar, hoje
-- [ ] Testes de validacao
+- [x] Testes de validacao
 
 **Pronto quando:** fluxo completo funciona — agendar, validar, bloquear/liberar, confirmar, realizar.
 
 ### 2.2 Caixa da Recepcao (pagamento particular)
-- [ ] Quando atendimento for PARTICULAR, recepção cobra na hora
-- [ ] Selecionar forma de pagamento (DINHEIRO, PIX, CARTAO_CREDITO, CARTAO_DEBITO, TRANSFERENCIA)
-- [ ] Confirmar valor do procedimento
-- [ ] Ao confirmar pagamento, lançamento ENTRADA cai automaticamente no financeiro com forma de pagamento
-- [ ] Se for PLANO, não cobra na recepção — vai pro faturamento TISS
+- [x] Quando atendimento for PARTICULAR, recepção cobra na hora
+- [x] Selecionar forma de pagamento (DINHEIRO, PIX, CARTAO_CREDITO, CARTAO_DEBITO, TRANSFERENCIA)
+- [x] Confirmar valor do procedimento
+- [x] Ao confirmar pagamento, lançamento ENTRADA cai automaticamente no financeiro com forma de pagamento
+- [x] Se for PLANO, não cobra na recepção — vai pro faturamento TISS
 
 **Pronto quando:** recepção registra pagamento particular, lançamento aparece no financeiro com forma de pagamento correta.
 
 ### 2.3 Frontend — Tela da Recepcao
 - [x] Pagina /recepcao (busca, card paciente, liberar/bloquear)
 - [x] Pagina /recepcao/agenda (agenda do dia)
-- [ ] Componente Caixa: formulario de pagamento dentro da tela de recepcao (aparece quando atendimento e particular)
+- [x] Componente Caixa: formulario de pagamento dentro da tela de recepcao (aparece quando atendimento e particular)
 
 ### 2.4 Frontend — Tela do Terapeuta
 - [x] Pagina /minha-agenda
@@ -187,18 +188,18 @@ erp-karine/
 
 ### 3.1 Financeiro
 - [x] Entity `CategoriaLancamento` + `Lancamento`
-- [ ] Adicionar campo `formaPagamento` no Lancamento: enum (DINHEIRO, PIX, CARTAO_CREDITO, CARTAO_DEBITO, PLANO, TRANSFERENCIA)
+- [x] Adicionar campo `formaPagamento` no Lancamento: enum (DINHEIRO, PIX, CARTAO_CREDITO, CARTAO_DEBITO, PLANO, TRANSFERENCIA)
 - [x] Service com dashboard (entradas, saidas, lucro)
 - [x] Controller com CRUD + dashboard + marcar como pago
-- [ ] Task agendada: pendente + vencido → atrasado (@Scheduled)
-- [ ] Testes
+- [x] Task agendada: pendente + vencido → atrasado (@Scheduled)
+- [x] Testes
 
 ### 3.2 Frontend — Dashboard Financeiro
 - [x] Pagina /dashboard, /financeiro/lancamentos, /financeiro/contas
 
 ### 3.3 Lancamento automatico de particular
 - [x] Atendimento particular → cria lancamento de entrada
-- [ ] Inadimplencia automatica apos X dias
+- [x] Inadimplencia automatica apos X dias
 
 ---
 
@@ -209,7 +210,7 @@ erp-karine/
 - [x] Service com calculo (sessoes x valor, adiantamentos, data pagamento)
 - [x] Controller: calcular, conferir, pagar
 - [x] Pagar gera lancamento de saida automaticamente
-- [ ] Testes
+- [x] Testes
 
 ### 4.2 Frontend — Tela de Folha de Pagamento
 - [x] Pagina /payroll (seletor competencia, tabela, acoes)
@@ -220,56 +221,112 @@ erp-karine/
 ## FASE 5 — TISS e Glosas (Mes 5)
 
 ### 5.1 TISS
-- [ ] Estudar spec TISS vigente
-- [ ] Entity `GuiaTISS` + `LoteTISS`
-- [ ] Service geracao XML com JAXB
-- [ ] Endpoints: gerar lote, download XML, importar retorno
-- [ ] Testes
+- [x] Estudar spec TISS vigente
+- [x] Entity `GuiaTISS` + `LoteTISS`
+- [x] Entity `FaturamentoPlano` (controle de pagamento por competencia)
+  - competencia, totalFaturado, totalPago, totalGlosado
+  - dataEnvio, dataVencimento, dataPagamento
+  - status: ENVIADO | PAGO_TOTAL | PAGO_PARCIAL | ATRASADO | INADIMPLENTE
+- [x] Adicionar campos em `PlanoSaude`: dataInicioContrato, dataFimContrato, statusContrato (ATIVO | SUSPENSO | ENCERRADO)
+- [x] Service geracao XML com JAXB
+- [x] @Scheduled: detectar FaturamentoPlano atrasado → marcar ATRASADO → 2 meses consecutivos → suspender plano automaticamente
+- [x] Validacao pre-atendimento: plano SUSPENSO bloqueia na recepcao (converter pra particular ou cancelar)
+- [x] Endpoints: gerar lote, download XML, importar retorno, faturamentos por plano
+- [x] Testes
 
 ### 5.2 Glosas
-- [ ] Entity `Glosa`
-- [ ] Service processar retorno do plano
-- [ ] Endpoints: listar, dashboard, contestar, aceitar
-- [ ] Testes
+- [x] Entity `Glosa`
+- [x] Service processar retorno do plano
+- [x] Endpoints: listar, dashboard, contestar, aceitar
+- [x] Testes
 
 ### 5.3 Frontend — Telas TISS e Glosas
-- [ ] Pagina /faturamento
-- [ ] Pagina /glosas
+- [x] Pagina /faturamento
+- [x] Pagina /glosas
 
 ---
 
 ## FASE 6 — Relatorios + Alertas (Mes 6)
 
 ### 6.1 Relatorios
-- [ ] Services de geracao (por terapeuta, por plano, financeiro, inadimplentes)
-- [ ] PDF com iText, Excel com Apache POI
-- [ ] Endpoints com formato (json, pdf, xlsx)
+- [x] Services de geracao (por terapeuta, por plano, financeiro, inadimplentes)
+- [x] PDF com iText, Excel com Apache POI
+- [x] Endpoints com formato (json, pdf, xlsx)
 
 ### 6.2 Alertas
-- [ ] Entity `Alerta`
-- [ ] @Scheduled tasks (prazo faturamento, glosa, carteirinha, pagamento)
-- [ ] Endpoints: listar, marcar lida, contagem
+- [x] Entity `Alerta`
+- [x] @Scheduled tasks (prazo faturamento, glosa, carteirinha, pagamento)
+- [x] Endpoints: listar, marcar lida, contagem
 
 ### 6.3 Frontend — Relatorios e Alertas
-- [ ] NotificationBell no header
-- [ ] Pagina /relatorios
+- [x] NotificationBell no header
+- [x] Pagina /relatorios
 
 ---
 
-## FASE 7 — Polimento e Entrega
+## FIXES PRE-PRODUCAO (entre Fase 6 e 7)
 
-### 7.1 Testes finais
+### Robustez para 50+ usuarios simultaneos
+- [x] Optimistic Locking: `@Version` em Atendimento, Lancamento, Glosa, FaturamentoPlano + handler 409 CONFLICT
+- [x] Queries filtradas: `RelatorioService` usa `findByDataVencimentoBetween()` e `findByPlanoIdAndDataEnvioBetween()` em vez de `findAll()` + filter em memoria
+- [x] ShedLock: lock distribuido em todos os 8 `@Scheduled` methods (FinanceiroService, TissService, AlertaService) — impede execucao duplicada com multiplas instancias
+- [x] 154 testes passando apos fixes
+
+---
+
+## FASE 7 — Prontuario Eletronico (Mes 7)
+
+### 7.1 Modelos de Prontuario por Especialidade
+- [x] Entity `ProntuarioModelo` (template por especialidade)
+- [x] Entity `CampoModelo` (campos configuráveis: tipo TEXTO, NUMERO, CHECKBOX, TEXTAREA, SELECT, DATA, FOTO)
+- [x] DataLoader com modelos pre-carregados para cada especialidade:
+  - Fisioterapia: diagnostico, queixa, objetivos, condutas, escala de dor
+  - Pilates: avaliacao postural, nivel, exercicios
+  - Hidroterapia: diagnostico, objetivos aquaticos, temperatura, condutas
+  - Nutricao: peso, altura, IMC, circunferencias, plano alimentar
+  - Psicopedagogia: queixa, historico escolar, avaliacao cognitiva, plano intervencao
+- [x] DTOs + Service + Controller (CRUD modelos)
+
+**Pronto quando:** modelos de prontuario carregados por especialidade, admin pode customizar campos.
+
+### 7.2 Prontuario do Paciente
+- [x] Entity `Prontuario` (paciente + terapeuta + especialidade)
+  - avaliacaoInicial (JSON), status (ABERTO, ALTA, ENCERRADO)
+- [x] Entity `Evolucao` (registro por sessao/atendimento)
+  - descricao (texto livre), dadosEspecificos (JSON com campos do modelo)
+- [x] Service com regras:
+  - Abrir prontuario vinculando ao modelo da especialidade
+  - Registrar evolucao (pode vincular a um atendimento)
+  - Fechar prontuario (alta/encerramento)
+- [x] Controller REST (endpoints prontuarios + evolucoes)
+- [x] Testes (20 testes: 5 modelos, 10 prontuarios, 4 evolucoes, 1 seguranca)
+
+**Pronto quando:** terapeuta abre prontuario do paciente na especialidade, registra evolucoes por sessao, dados salvos como JSON flexivel.
+
+### 7.3 Frontend — Telas de Prontuario
+- [x] Pagina /prontuarios (lista por paciente)
+- [x] Formulario dinamico que renderiza campos do modelo da especialidade
+- [x] Timeline de evolucoes (historico visual)
+- [x] Terapeuta registra evolucao apos marcar atendimento como realizado
+
+**Pronto quando:** terapeuta ve prontuario do paciente, preenche avaliacao com campos da especialidade, registra evolucoes por sessao.
+
+---
+
+## FASE 8 — Polimento e Entrega
+
+### 8.1 Testes finais
 - [ ] Teste de fluxo completo end-to-end
 
-### 7.2 Seed data
+### 8.2 Seed data
 - [ ] CommandLineRunner com dados de exemplo
 
-### 7.3 Deploy producao
+### 8.3 Deploy producao
 - [ ] docker-compose.yml producao com Nginx + SSL
 - [ ] CI basico (GitHub Actions)
 - [ ] Backup automatico PostgreSQL
 
-### 7.4 Treinamento
+### 8.4 Treinamento
 - [ ] Videos curtos de cada fluxo
 - [ ] FAQ
 

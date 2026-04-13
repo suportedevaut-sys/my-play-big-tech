@@ -3,6 +3,7 @@ package com.clinicakarine.planos.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,10 @@ public class PlanoSaude {
 
     public enum Tipo {
         COOPERATIVA, SEGURADORA, AUTOGESTAO, FILANTROPIA
+    }
+
+    public enum StatusContrato {
+        ATIVO, SUSPENSO, ENCERRADO
     }
 
     @Id
@@ -47,6 +52,14 @@ public class PlanoSaude {
     private String contatoTelefone;
 
     private String contatoEmail;
+
+    private LocalDate dataInicioContrato;
+
+    private LocalDate dataFimContrato;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private StatusContrato statusContrato = StatusContrato.ATIVO;
 
     @Builder.Default
     private boolean ativo = true;

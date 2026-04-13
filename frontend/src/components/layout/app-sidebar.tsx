@@ -12,6 +12,10 @@ import {
   Receipt,
   Wallet,
   ClipboardList,
+  FileText,
+  AlertCircle,
+  BarChart3,
+  BookOpen,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -40,6 +44,7 @@ const menuGroups = [
     items: [
       { title: "Recepcao", href: "/recepcao", icon: ClipboardList },
       { title: "Agenda", href: "/recepcao/agenda", icon: CalendarCheck },
+      { title: "Prontuarios", href: "/prontuarios", icon: BookOpen },
     ],
   },
   {
@@ -47,7 +52,10 @@ const menuGroups = [
     items: [
       { title: "Lancamentos", href: "/financeiro/lancamentos", icon: DollarSign },
       { title: "Contas", href: "/financeiro/contas", icon: Receipt },
+      { title: "Faturamento TISS", href: "/faturamento", icon: FileText },
+      { title: "Glosas", href: "/glosas", icon: AlertCircle },
       { title: "Folha de Pagamento", href: "/payroll", icon: Wallet },
+      { title: "Relatorios", href: "/relatorios", icon: BarChart3 },
     ],
   },
 ];

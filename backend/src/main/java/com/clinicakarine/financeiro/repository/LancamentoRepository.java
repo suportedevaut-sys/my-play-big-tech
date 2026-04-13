@@ -25,5 +25,12 @@ public interface LancamentoRepository extends JpaRepository<Lancamento, Long>, J
         @Param("fim") LocalDate fim
     );
 
+    List<Lancamento> findByDataVencimentoBetween(LocalDate inicio, LocalDate fim);
+
     List<Lancamento> findByStatusAndDataVencimentoBefore(Lancamento.Status status, LocalDate data);
+
+    @Query("SELECT DISTINCT l.paciente.id FROM Lancamento l " +
+           "WHERE l.paciente IS NOT NULL AND l.status = 'ATRASADO' " +
+           "AND l.dataVencimento <= :limite")
+    List<Long> findPacienteIdsComLancamentoAtrasadoAntesDe(@Param("limite") LocalDate limite);
 }

@@ -8,11 +8,15 @@ import com.clinicakarine.financeiro.model.CategoriaLancamento;
 import com.clinicakarine.financeiro.model.Lancamento;
 import com.clinicakarine.financeiro.repository.CategoriaLancamentoRepository;
 import com.clinicakarine.financeiro.repository.LancamentoRepository;
+import com.clinicakarine.pacientes.model.Paciente;
 import com.clinicakarine.pacientes.repository.PacienteRepository;
 import com.clinicakarine.planos.repository.PlanoSaudeRepository;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
 import jakarta.persistence.EntityNotFoundException;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +27,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class FinanceiroService {
 
     private final LancamentoRepository lancamentoRepository;
@@ -31,12 +36,14 @@ public class FinanceiroService {
     private final TerapeutaRepository terapeutaRepository;
     private final PacienteRepository pacienteRepository;
 
+    @Transactional(readOnly = true)
     public List<LancamentoResponse> listarTodos() {
         return lancamentoRepository.findAll().stream()
             .map(LancamentoResponse::fromEntity)
             .toList();
     }
 
+    @Transactional(readOnly = true)
     public LancamentoResponse buscarPorId(Long id) {
         return LancamentoResponse.fromEntity(findOrThrow(id));
     }
@@ -53,6 +60,7 @@ public class FinanceiroService {
             .valor(req.getValor())
             .dataVencimento(req.getDataVencimento())
             .dataPagamento(req.getDataPagamento())
+            .formaPagamento(req.getFormaPagamento() != null ? Lancamento.FormaPagamento.valueOf(req.getFormaPagamento()) : null)
             .status(req.getStatus() != null ? Lancamento.Status.valueOf(req.getStatus()) : Lancamento.Status.PENDENTE)
             .createdBy(currentUser)
             .build();
@@ -88,6 +96,54 @@ public class FinanceiroService {
         BigDecimal lucro = entradas.subtract(saidas);
 
         return new DashboardResponse(entradas, saidas, lucro, List.of());
+    }
+
+    /**
+     * Roda todo dia a meia-noite: marca lancamentos PENDENTE com vencimento passado como ATRASADO.
+     */
+    @Scheduled(cron = "0 0 0 * * *")
+    @SchedulerLock(name = "marcarLancamentosAtrasados", lockAtLeastFor = "5m", lockAtMostFor = "10m")
+    @Transactional
+    public void marcarLancamentosAtrasados() {
+        List<Lancamento> vencidos = lancamentoRepository
+            .findByStatusAndDataVencimentoBefore(Lancamento.Status.PENDENTE, LocalDate.now());
+
+        if (vencidos.isEmpty()) {
+            return;
+        }
+
+        for (Lancamento l : vencidos) {
+            l.setStatus(Lancamento.Status.ATRASADO);
+        }
+        lancamentoRepository.saveAll(vencidos);
+        log.info("Lancamentos marcados como ATRASADO: {}", vencidos.size());
+    }
+
+    /**
+     * Roda todo dia as 00:05: pacientes com lancamento atrasado ha mais de 30 dias viram INADIMPLENTE.
+     */
+    @Scheduled(cron = "0 5 0 * * *")
+    @SchedulerLock(name = "marcarPacientesInadimplentes", lockAtLeastFor = "5m", lockAtMostFor = "10m")
+    @Transactional
+    public void marcarPacientesInadimplentes() {
+        LocalDate limite = LocalDate.now().minusDays(30);
+        List<Long> pacienteIds = lancamentoRepository.findPacienteIdsComLancamentoAtrasadoAntesDe(limite);
+
+        if (pacienteIds.isEmpty()) {
+            return;
+        }
+
+        int count = 0;
+        for (Long id : pacienteIds) {
+            pacienteRepository.findById(id).ifPresent(p -> {
+                if (p.getStatusFinanceiro() != Paciente.StatusFinanceiro.INADIMPLENTE) {
+                    p.setStatusFinanceiro(Paciente.StatusFinanceiro.INADIMPLENTE);
+                    pacienteRepository.save(p);
+                }
+            });
+            count++;
+        }
+        log.info("Pacientes marcados como INADIMPLENTE: {}", count);
     }
 
     private Lancamento findOrThrow(Long id) {

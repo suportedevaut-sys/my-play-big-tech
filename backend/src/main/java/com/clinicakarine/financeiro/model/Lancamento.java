@@ -22,6 +22,10 @@ public class Lancamento {
         ENTRADA, SAIDA
     }
 
+    public enum FormaPagamento {
+        DINHEIRO, PIX, CARTAO_CREDITO, CARTAO_DEBITO, PLANO, TRANSFERENCIA
+    }
+
     public enum Status {
         PENDENTE, PAGO, ATRASADO, CANCELADO
     }
@@ -61,6 +65,9 @@ public class Lancamento {
     @JoinColumn(name = "paciente_id")
     private Paciente paciente;
 
+    @Enumerated(EnumType.STRING)
+    private FormaPagamento formaPagamento;
+
     private String comprovante;
 
     @Enumerated(EnumType.STRING)
@@ -71,6 +78,9 @@ public class Lancamento {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id")
     private User createdBy;
+
+    @Version
+    private Long version;
 
     @Column(updatable = false)
     private LocalDateTime createdAt;

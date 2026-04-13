@@ -1,9 +1,19 @@
 package com.clinicakarine.pacientes;
 
+import com.clinicakarine.atendimentos.repository.AtendimentoRepository;
+import com.clinicakarine.financeiro.repository.LancamentoRepository;
+import com.clinicakarine.glosas.repository.GlosaRepository;
+import com.clinicakarine.prontuarios.repository.EvolucaoRepository;
+import com.clinicakarine.prontuarios.repository.ProntuarioRepository;
 import com.clinicakarine.pacientes.model.Paciente;
+import com.clinicakarine.pacientes.repository.PacientePlanoRepository;
 import com.clinicakarine.pacientes.repository.PacienteRepository;
+import com.clinicakarine.payroll.repository.FolhaPagamentoRepository;
 import com.clinicakarine.planos.model.PlanoSaude;
 import com.clinicakarine.planos.repository.PlanoSaudeRepository;
+import com.clinicakarine.tiss.repository.GuiaTISSRepository;
+import com.clinicakarine.tiss.repository.LoteTISSRepository;
+import com.clinicakarine.tiss.repository.FaturamentoPlanoRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,8 +49,48 @@ class PacienteApiTest {
     @Autowired
     private PlanoSaudeRepository planoSaudeRepository;
 
+    @Autowired
+    private PacientePlanoRepository pacientePlanoRepository;
+
+    @Autowired
+    private GlosaRepository glosaRepository;
+
+    @Autowired
+    private GuiaTISSRepository guiaRepository;
+
+    @Autowired
+    private LoteTISSRepository loteRepository;
+
+    @Autowired
+    private FaturamentoPlanoRepository faturamentoRepository;
+
+    @Autowired
+    private LancamentoRepository lancamentoRepository;
+
+    @Autowired
+    private FolhaPagamentoRepository folhaRepository;
+
+    @Autowired
+    private AtendimentoRepository atendimentoRepository;
+
+    @Autowired
+    private EvolucaoRepository evolucaoRepository;
+
+    @Autowired
+    private ProntuarioRepository prontuarioRepository;
+
     @BeforeEach
     void setUp() {
+        evolucaoRepository.deleteAll();
+        prontuarioRepository.deleteAll();
+        glosaRepository.deleteAll();
+        guiaRepository.deleteAll();
+        loteRepository.deleteAll();
+        faturamentoRepository.deleteAll();
+        lancamentoRepository.deleteAll();
+        folhaRepository.deleteAll();
+        atendimentoRepository.deleteAll();
+        pacientePlanoRepository.deleteAll();
         pacienteRepository.deleteAll();
         planoSaudeRepository.deleteAll();
     }

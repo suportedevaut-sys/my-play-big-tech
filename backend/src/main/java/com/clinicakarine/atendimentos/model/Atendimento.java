@@ -56,6 +56,9 @@ public class Atendimento {
     @JoinColumn(name = "created_by_id")
     private User createdBy;
 
+    @Version
+    private Long version;
+
     @Column(updatable = false)
     private LocalDateTime createdAt;
 

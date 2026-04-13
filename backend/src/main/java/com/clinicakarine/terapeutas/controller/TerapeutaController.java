@@ -6,6 +6,7 @@ import com.clinicakarine.terapeutas.service.TerapeutaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,22 +19,26 @@ public class TerapeutaController {
     private final TerapeutaService terapeutaService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO')")
     public List<TerapeutaResponse> listar() {
         return terapeutaService.listarTodos();
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO')")
     public TerapeutaResponse buscar(@PathVariable Long id) {
         return terapeutaService.buscarPorId(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     public TerapeutaResponse criar(@Valid @RequestBody TerapeutaRequest req) {
         return terapeutaService.criar(req);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public TerapeutaResponse atualizar(@PathVariable Long id, @Valid @RequestBody TerapeutaRequest req) {
         return terapeutaService.atualizar(id, req);
     }

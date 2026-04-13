@@ -36,6 +36,7 @@ public class PayrollService {
     private final LancamentoRepository lancamentoRepository;
     private final CategoriaLancamentoRepository categoriaRepository;
 
+    @Transactional(readOnly = true)
     public List<FolhaResponse> listarPorCompetencia(String competencia) {
         return folhaRepository.findByCompetenciaOrderByDataPagamento(competencia).stream()
             .map(FolhaResponse::fromEntity)

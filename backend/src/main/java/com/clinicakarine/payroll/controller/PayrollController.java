@@ -3,6 +3,7 @@ package com.clinicakarine.payroll.controller;
 import com.clinicakarine.payroll.dto.FolhaResponse;
 import com.clinicakarine.payroll.service.PayrollService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/payroll")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO')")
 public class PayrollController {
 
     private final PayrollService payrollService;

@@ -8,6 +8,10 @@ spring:
     password: ${POSTGRES_PASSWORD:clinica_dev_2026}
     driver-class-name: org.postgresql.Driver
 
+  sql:
+    init:
+      mode: always
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -17,6 +21,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
     open-in-view: false
+    defer-datasource-initialization: true
 
   jackson:
     default-property-inclusion: non_null
@@ -35,4 +40,4 @@ app:
     refresh-expiration-ms: 604800000 # 7 dias
 
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3001}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}

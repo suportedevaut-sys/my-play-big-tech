@@ -25,6 +25,7 @@ public class LancamentoResponse {
     private String terapeutaNome;
     private Long pacienteId;
     private String pacienteNome;
+    private String formaPagamento;
     private String status;
     private LocalDateTime createdAt;
 
@@ -45,6 +46,7 @@ public class LancamentoResponse {
         r.setTerapeutaNome(l.getTerapeuta() != null ? l.getTerapeuta().getNome() : null);
         r.setPacienteId(l.getPaciente() != null ? l.getPaciente().getId() : null);
         r.setPacienteNome(l.getPaciente() != null ? l.getPaciente().getNome() : null);
+        r.setFormaPagamento(l.getFormaPagamento() != null ? l.getFormaPagamento().name() : null);
         r.setStatus(l.getStatus().name());
         r.setCreatedAt(l.getCreatedAt());
         return r;

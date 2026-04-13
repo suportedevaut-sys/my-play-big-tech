@@ -1,9 +1,19 @@
 package com.clinicakarine.terapeutas;
 
+import com.clinicakarine.atendimentos.repository.AtendimentoRepository;
+import com.clinicakarine.financeiro.repository.LancamentoRepository;
+import com.clinicakarine.glosas.repository.GlosaRepository;
+import com.clinicakarine.payroll.repository.FolhaPagamentoRepository;
+import com.clinicakarine.prontuarios.repository.EvolucaoRepository;
+import com.clinicakarine.prontuarios.repository.ProntuarioModeloRepository;
+import com.clinicakarine.prontuarios.repository.ProntuarioRepository;
 import com.clinicakarine.terapeutas.model.Especialidade;
 import com.clinicakarine.terapeutas.model.Terapeuta;
 import com.clinicakarine.terapeutas.repository.EspecialidadeRepository;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
+import com.clinicakarine.tiss.repository.GuiaTISSRepository;
+import com.clinicakarine.tiss.repository.LoteTISSRepository;
+import com.clinicakarine.tiss.repository.FaturamentoPlanoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,8 +45,48 @@ class TerapeutaApiTest {
     @Autowired
     private EspecialidadeRepository especialidadeRepository;
 
+    @Autowired
+    private GlosaRepository glosaRepository;
+
+    @Autowired
+    private GuiaTISSRepository guiaRepository;
+
+    @Autowired
+    private LoteTISSRepository loteRepository;
+
+    @Autowired
+    private FaturamentoPlanoRepository faturamentoRepository;
+
+    @Autowired
+    private LancamentoRepository lancamentoRepository;
+
+    @Autowired
+    private FolhaPagamentoRepository folhaRepository;
+
+    @Autowired
+    private AtendimentoRepository atendimentoRepository;
+
+    @Autowired
+    private EvolucaoRepository evolucaoRepository;
+
+    @Autowired
+    private ProntuarioRepository prontuarioRepository;
+
+    @Autowired
+    private ProntuarioModeloRepository prontuarioModeloRepository;
+
     @BeforeEach
     void setUp() {
+        evolucaoRepository.deleteAll();
+        prontuarioRepository.deleteAll();
+        prontuarioModeloRepository.deleteAll();
+        glosaRepository.deleteAll();
+        guiaRepository.deleteAll();
+        loteRepository.deleteAll();
+        faturamentoRepository.deleteAll();
+        lancamentoRepository.deleteAll();
+        folhaRepository.deleteAll();
+        atendimentoRepository.deleteAll();
         terapeutaRepository.deleteAll();
         especialidadeRepository.deleteAll();
     }

@@ -8,6 +8,7 @@ import com.clinicakarine.financeiro.service.FinanceiroService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +17,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/financeiro")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO')")
 public class FinanceiroController {
 
     private final FinanceiroService financeiroService;

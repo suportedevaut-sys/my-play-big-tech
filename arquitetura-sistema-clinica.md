@@ -96,6 +96,9 @@ PlanoSaude
 ├── codigo_operadora_ans
 ├── prazo_faturamento (dia do mes limite pra envio)
 ├── prazo_pagamento_dias (30, 45, 60 dias)
+├── dataInicioContrato
+├── dataFimContrato (nullable — sem prazo = indeterminado)
+├── statusContrato: ATIVO | SUSPENSO | ENCERRADO
 ├── contato, portal_url
 ├── tabela_procedimentos[] ──┐
 └── regras_autorizacao        │
@@ -106,6 +109,17 @@ TabelaProcedimento            │
 ├── descricao (ex: "Sessao fisioterapia")
 ├── valor_plano (R$) — quanto o plano paga
 └── requer_autorizacao (bool)
+
+FaturamentoPlano (controle de pagamento por competencia)
+├── plano (FK)
+├── competencia (ex: "2026-01")
+├── totalFaturado (R$ — soma das guias enviadas)
+├── totalPago (R$ — quanto o plano pagou de fato)
+├── totalGlosado (R$)
+├── dataEnvio (quando mandou o lote TISS)
+├── dataVencimento (dataEnvio + prazoPagamentoDias do plano)
+├── dataPagamento (null = nao pagou ainda)
+├── status: ENVIADO | PAGO_TOTAL | PAGO_PARCIAL | ATRASADO | INADIMPLENTE
 ```
 
 ### 3.2 Modulo de Atendimentos
@@ -144,6 +158,11 @@ public ValidacaoResponse validarAtendimento(Paciente paciente, AtendimentoReques
         erros.add("ALERTA: procedimento requer autorização");
     }
 
+    // 4. Plano suspenso por inadimplencia?
+    if (plano != null && plano.getStatusContrato() == StatusContrato.SUSPENSO) {
+        erros.add("BLOQUEADO: plano " + plano.getNome() + " suspenso por inadimplência — converter para particular ou cancelar");
+    }
+
     return new ValidacaoResponse(erros.isEmpty(), erros);
 }
 ```
@@ -162,7 +181,16 @@ Fluxo PARTICULAR:
 
 ### 3.3 Modulo TISS — Faturamento Eletronico
 
-(Mesma estrutura do doc original — GuiaTISS, LoteTISS)
+```
+GuiaTISS, LoteTISS — geracao XML padrao ANS
+
+FaturamentoPlano — controle de pagamento por competencia
+  Regras automaticas (@Scheduled):
+    - dataVencimento passou + dataPagamento null → status ATRASADO + alerta
+    - 2 competencias consecutivas ATRASADO → plano.statusContrato = SUSPENSO + alerta critico
+    - Plano SUSPENSO → recepcao NAO agenda por ele (validacao pre-atendimento bloqueia)
+    - Somente Admin (Karine) pode reativar plano manualmente apos pagamento
+```
 
 ### 3.4 Modulo de Glosas
 
@@ -191,6 +219,57 @@ Lancamento
 ### 3.7 Modulo de Alertas
 
 Alertas serao implementados com `@Scheduled` do Spring (substitui Celery).
+
+### 3.8 Modulo de Prontuario Eletronico
+
+Prontuario por especialidade — cada especialidade tem seu modelo de campos.
+
+```
+ProntuarioModelo (template por especialidade)
+├── id
+├── especialidade (FK → Especialidade)
+├── nome (ex: "Avaliacao Fisioterapeutica")
+├── campos[] ──────────────────────────┐
+                                       │
+CampoModelo                            │
+├── id                                 │
+├── prontuarioModelo (FK) ◄────────────┘
+├── nome (ex: "Diagnostico Clinico")
+├── tipo (TEXTO | NUMERO | CHECKBOX | TEXTAREA | SELECT | DATA | FOTO)
+├── opcoes (JSON, para tipo SELECT — ex: ["Leve","Moderado","Grave"])
+├── obrigatorio (bool)
+└── ordem (int, para ordenar na tela)
+
+Prontuario (instancia por paciente + especialidade)
+├── id
+├── paciente (FK)
+├── terapeuta (FK)
+├── especialidade (FK)
+├── avaliacaoInicial (JSON — campos preenchidos do modelo)
+├── dataAbertura
+├── status (ABERTO | ALTA | ENCERRADO)
+├── evolucoes[] ──────────────────────┐
+                                      │
+Evolucao                              │
+├── id                                │
+├── prontuario (FK) ◄─────────────────┘
+├── atendimento (FK → Atendimento, opcional)
+├── terapeuta (FK)
+├── data
+├── descricao (texto livre da evolucao)
+├── dadosEspecificos (JSON — campos do modelo preenchidos)
+└── createdAt
+```
+
+**Modelos pre-carregados por especialidade (DataLoader):**
+
+| Especialidade | Campos exemplo |
+|---|---|
+| Fisioterapia | Diagnostico clinico, Queixa principal, Objetivos, Condutas, Escala de dor (0-10) |
+| Pilates | Avaliacao postural, Nivel (iniciante/intermediario/avancado), Exercicios prescritos |
+| Hidroterapia | Diagnostico, Objetivos aquaticos, Temperatura da agua, Condutas |
+| Nutricao | Peso, Altura, IMC, Circunferencias, Plano alimentar |
+| Psicopedagogia | Queixa, Historico escolar, Avaliacao cognitiva, Plano de intervencao |
 
 ---
 
@@ -247,6 +326,15 @@ GET    /api/terapeutas
 GET    /api/terapeutas/:id
 POST   /api/terapeutas
 PUT    /api/terapeutas/:id
+
+# Prontuario
+GET    /api/prontuarios/modelos                          # modelos por especialidade
+GET    /api/prontuarios/paciente/:pacienteId             # prontuarios do paciente
+GET    /api/prontuarios/:id                              # prontuario com evolucoes
+POST   /api/prontuarios                                  # abrir prontuario
+PUT    /api/prontuarios/:id                              # atualizar (avaliacao, status)
+POST   /api/prontuarios/:id/evolucoes                    # registrar evolucao
+GET    /api/prontuarios/:id/evolucoes                    # listar evolucoes
 ```
 
 ---
@@ -258,7 +346,7 @@ PUT    /api/terapeutas/:id
 | **Admin (Karine)** | Tudo — dashboard, relatorios, configuracoes, usuarios         |
 | **Financeiro**  | Lancamentos, folha, TISS, glosas, relatorios financeiros        |
 | **Recepcao**    | Buscar paciente, validar, liberar/bloquear atendimento, caixa (cobrar particular) |
-| **Terapeuta**   | Ver propria agenda, marcar atendimento como realizado            |
+| **Terapeuta**   | Ver propria agenda, marcar atendimento como realizado, registrar evolucao no prontuario |
 
 ---
 
@@ -286,6 +374,7 @@ backend/
 │   ├── tiss/                      # GuiaTISS, LoteTISS (fase 5)
 │   ├── glosas/                    # Glosa (fase 5)
 │   ├── alertas/                   # Alerta, @Scheduled (fase 6)
+│   ├── prontuarios/               # ProntuarioModelo, Prontuario, Evolucao (fase 7)
 │   └── relatorios/                # PDF/Excel (fase 6)
 └── src/main/resources/
     └── application.yml

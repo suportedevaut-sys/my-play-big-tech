@@ -2,14 +2,21 @@ package com.clinicakarine.atendimentos.service;
 
 import com.clinicakarine.atendimentos.dto.AtendimentoRequest;
 import com.clinicakarine.atendimentos.dto.AtendimentoResponse;
+import com.clinicakarine.atendimentos.dto.PagamentoParticularRequest;
+import com.clinicakarine.atendimentos.dto.ResumoAgendaDia;
 import com.clinicakarine.atendimentos.model.Atendimento;
 import com.clinicakarine.atendimentos.repository.AtendimentoRepository;
 import com.clinicakarine.core.model.User;
+import com.clinicakarine.financeiro.model.CategoriaLancamento;
+import com.clinicakarine.financeiro.model.Lancamento;
+import com.clinicakarine.financeiro.repository.CategoriaLancamentoRepository;
+import com.clinicakarine.financeiro.repository.LancamentoRepository;
 import com.clinicakarine.pacientes.dto.ValidacaoResponse;
 import com.clinicakarine.pacientes.model.Paciente;
 import com.clinicakarine.pacientes.model.PacientePlano;
 import com.clinicakarine.pacientes.repository.PacientePlanoRepository;
 import com.clinicakarine.pacientes.repository.PacienteRepository;
+import com.clinicakarine.planos.model.PlanoSaude;
 import com.clinicakarine.planos.model.TabelaProcedimento;
 import com.clinicakarine.planos.repository.TabelaProcedimentoRepository;
 import com.clinicakarine.terapeutas.model.Terapeuta;
@@ -21,11 +28,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,22 +47,45 @@ public class AtendimentoService {
     private final PacientePlanoRepository pacientePlanoRepository;
     private final TerapeutaRepository terapeutaRepository;
     private final TabelaProcedimentoRepository procedimentoRepository;
+    private final LancamentoRepository lancamentoRepository;
+    private final CategoriaLancamentoRepository categoriaLancamentoRepository;
 
+    @Transactional(readOnly = true)
     public List<AtendimentoResponse> listarTodos() {
         return atendimentoRepository.findAll().stream()
             .map(AtendimentoResponse::fromEntity)
             .toList();
     }
 
+    @Transactional(readOnly = true)
     public AtendimentoResponse buscarPorId(Long id) {
         return AtendimentoResponse.fromEntity(findOrThrow(id));
     }
 
+    @Transactional(readOnly = true)
     public List<AtendimentoResponse> agendaHoje() {
-        LocalDateTime inicio = LocalDate.now().atStartOfDay();
-        LocalDateTime fim = LocalDate.now().atTime(LocalTime.MAX);
+        return agendaDia(LocalDate.now());
+    }
+
+    @Transactional(readOnly = true)
+    public List<AtendimentoResponse> agendaDia(LocalDate data) {
+        LocalDateTime inicio = data.atStartOfDay();
+        LocalDateTime fim = data.atTime(LocalTime.MAX);
         return atendimentoRepository.findByDataHoje(inicio, fim).stream()
             .map(AtendimentoResponse::fromEntity)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResumoAgendaDia> resumoMes(int mes, int ano) {
+        YearMonth ym = YearMonth.of(ano, mes);
+        LocalDateTime inicio = ym.atDay(1).atStartOfDay();
+        LocalDateTime fim = ym.atEndOfMonth().atTime(LocalTime.MAX);
+        return atendimentoRepository.findByDataHoje(inicio, fim).stream()
+            .collect(Collectors.groupingBy(a -> a.getDataHora().toLocalDate(), Collectors.counting()))
+            .entrySet().stream()
+            .map(e -> new ResumoAgendaDia(e.getKey(), e.getValue()))
+            .sorted((a, b) -> a.getData().compareTo(b.getData()))
             .toList();
     }
 
@@ -106,6 +140,56 @@ public class AtendimentoService {
         return AtendimentoResponse.fromEntity(atendimentoRepository.save(a));
     }
 
+    @Transactional
+    public AtendimentoResponse cobrarParticular(Long id, PagamentoParticularRequest req, User currentUser) {
+        Atendimento a = findOrThrow(id);
+
+        // Só cobra se for particular (sem plano vinculado)
+        if (a.getPacientePlano() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Atendimento por plano não é cobrado na recepção");
+        }
+
+        if (a.getStatus() == Atendimento.Status.CANCELADO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Atendimento cancelado não pode ser cobrado");
+        }
+
+        // Buscar categoria "Atendimento Particular"
+        CategoriaLancamento categoria = categoriaLancamentoRepository
+            .findByNomeAndTipo("Atendimento Particular", CategoriaLancamento.Tipo.ENTRADA)
+            .orElseThrow(() -> new EntityNotFoundException("Categoria 'Atendimento Particular' não encontrada"));
+
+        Lancamento.FormaPagamento formaPagamento = Lancamento.FormaPagamento.valueOf(req.getFormaPagamento());
+
+        // Descrição do lançamento
+        String descricao = "Atendimento particular — " + a.getPaciente().getNome();
+        if (a.getProcedimento() != null) {
+            descricao += " — " + a.getProcedimento().getDescricao();
+        }
+
+        // Criar lançamento de entrada
+        Lancamento lancamento = Lancamento.builder()
+            .tipo(Lancamento.Tipo.ENTRADA)
+            .categoria(categoria)
+            .descricao(descricao)
+            .valor(req.getValor())
+            .formaPagamento(formaPagamento)
+            .dataVencimento(LocalDate.now())
+            .dataPagamento(LocalDate.now())
+            .status(Lancamento.Status.PAGO)
+            .paciente(a.getPaciente())
+            .terapeuta(a.getTerapeuta())
+            .createdBy(currentUser)
+            .build();
+
+        lancamentoRepository.save(lancamento);
+
+        // Confirmar o atendimento
+        a.setStatus(Atendimento.Status.CONFIRMADO);
+        return AtendimentoResponse.fromEntity(atendimentoRepository.save(a));
+    }
+
     private ValidacaoResponse validarPreAtendimento(Paciente paciente, AtendimentoRequest req) {
         List<String> erros = new ArrayList<>();
 
@@ -117,6 +201,10 @@ public class AtendimentoService {
             pacientePlanoRepository.findById(req.getPacientePlanoId()).ifPresent(pp -> {
                 if (pp.getValidadeCarteirinha().isBefore(LocalDate.now())) {
                     erros.add("ALERTA: carteirinha vencida");
+                }
+                PlanoSaude plano = pp.getPlanoSaude();
+                if (plano.getStatusContrato() == PlanoSaude.StatusContrato.SUSPENSO) {
+                    erros.add("BLOQUEADO: plano " + plano.getNome() + " suspenso por inadimplência — converter para particular ou cancelar");
                 }
             });
         }

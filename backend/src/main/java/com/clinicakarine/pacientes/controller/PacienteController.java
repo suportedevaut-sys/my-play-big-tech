@@ -5,6 +5,7 @@ import com.clinicakarine.pacientes.service.PacienteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,6 +18,7 @@ public class PacienteController {
     private final PacienteService pacienteService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO', 'TERAPEUTA')")
     public List<PacienteResponse> listar(@RequestParam(required = false) String nome) {
         if (nome != null && !nome.isBlank()) {
             return pacienteService.buscarPorNome(nome);
@@ -25,28 +27,33 @@ public class PacienteController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO', 'TERAPEUTA')")
     public PacienteResponse buscar(@PathVariable Long id) {
         return pacienteService.buscarPorId(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO')")
     public PacienteResponse criar(@Valid @RequestBody PacienteRequest req) {
         return pacienteService.criar(req);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO')")
     public PacienteResponse atualizar(@PathVariable Long id, @Valid @RequestBody PacienteRequest req) {
         return pacienteService.atualizar(id, req);
     }
 
     @GetMapping("/{id}/validar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO')")
     public ValidacaoResponse validar(@PathVariable Long id) {
         return pacienteService.validar(id);
     }
 
     @PostMapping("/{id}/planos")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO')")
     public PacientePlanoResponse vincularPlano(
             @PathVariable Long id,
             @Valid @RequestBody PacientePlanoRequest req) {
