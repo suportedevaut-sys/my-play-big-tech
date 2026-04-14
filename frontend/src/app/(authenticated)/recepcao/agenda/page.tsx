@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarCheck, CheckCircle2, Clock, Plus } from "lucide-react";
+import { CalendarCheck, Clock, Plus, User, Stethoscope } from "lucide-react";
 import { ptBR } from "react-day-picker/locale";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,9 +14,6 @@ import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
 import { SearchableSelect } from "@/components/searchable-select";
 import { atendimentosApi } from "@/lib/api/atendimentos";
@@ -61,30 +58,7 @@ export default function AgendaPage() {
     return new Set(resumoMes.map((r) => r.data));
   }, [resumoMes]);
 
-  const confirmarMutation = useMutation({
-    mutationFn: atendimentosApi.confirmar,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["agenda", dataSelecionada] });
-      queryClient.invalidateQueries({ queryKey: ["agenda-resumo"] });
-      toast.success("Atendimento confirmado");
-    },
-    onError: () => toast.error("Erro ao confirmar"),
-  });
-
-  const realizarMutation = useMutation({
-    mutationFn: atendimentosApi.realizar,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["agenda", dataSelecionada] });
-      queryClient.invalidateQueries({ queryKey: ["agenda-resumo"] });
-      toast.success("Atendimento marcado como realizado");
-    },
-    onError: () => toast.error("Erro ao realizar"),
-  });
-
   const total = atendimentos?.length || 0;
-  const realizados = atendimentos?.filter((a) => a.status === "REALIZADO").length || 0;
-  const pendentes = atendimentos?.filter((a) => a.status === "AGENDADO" || a.status === "CONFIRMADO").length || 0;
-
   const selectedDate = new Date(dataSelecionada + "T12:00:00");
 
   return (
@@ -136,106 +110,65 @@ export default function AgendaPage() {
           </CardContent>
         </Card>
 
-        {/* Conteudo do dia */}
+        {/* Consultas do dia */}
         <div className="space-y-4">
-          {/* Resumo */}
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardContent className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted-foreground">Total</p>
-                  <p className="text-2xl font-bold">{total}</p>
-                </div>
-                <CalendarCheck className="h-8 w-8 text-primary opacity-40" />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted-foreground">Pendentes</p>
-                  <p className="text-2xl font-bold">{pendentes}</p>
-                </div>
-                <Clock className="h-8 w-8 text-yellow-500 opacity-40" />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted-foreground">Realizados</p>
-                  <p className="text-2xl font-bold">{realizados}</p>
-                </div>
-                <CheckCircle2 className="h-8 w-8 text-green-500 opacity-40" />
-              </CardContent>
-            </Card>
+          <div className="flex items-center gap-2">
+            <CalendarCheck className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm font-medium">{total} consulta{total !== 1 ? "s" : ""} neste dia</span>
           </div>
 
-          {/* Tabela */}
           {isLoading ? (
-            <Skeleton className="h-40 w-full" />
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-20 w-full rounded-lg" />
+              ))}
+            </div>
           ) : !atendimentos?.length ? (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                <CalendarCheck className="h-10 w-10 mb-2" />
-                <p className="text-sm">Nenhum atendimento agendado para este dia</p>
+                <CalendarCheck className="h-10 w-10 mb-2 opacity-30" />
+                <p className="text-sm">Nenhuma consulta agendada para este dia</p>
               </CardContent>
             </Card>
           ) : (
-            <Card>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Horario</TableHead>
-                    <TableHead>Paciente</TableHead>
-                    <TableHead>Terapeuta</TableHead>
-                    <TableHead>Procedimento</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Acoes</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {atendimentos
-                    .sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime())
-                    .map((a) => (
-                    <TableRow key={a.id}>
-                      <TableCell className="font-mono">{formatHora(a.dataHora)}</TableCell>
-                      <TableCell className="font-medium">{a.pacienteNome}</TableCell>
-                      <TableCell>{a.terapeutaNome}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {a.procedimentoDescricao || "-"}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge type="atendimento" status={a.status} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex gap-1 justify-end">
-                          {a.status === "AGENDADO" && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="text-xs"
-                              onClick={() => confirmarMutation.mutate(a.id)}
-                              disabled={confirmarMutation.isPending}
-                            >
-                              Confirmar
-                            </Button>
-                          )}
-                          {a.status === "CONFIRMADO" && (
-                            <Button
-                              size="sm"
-                              className="text-xs"
-                              onClick={() => realizarMutation.mutate(a.id)}
-                              disabled={realizarMutation.isPending}
-                            >
-                              Realizar
-                            </Button>
-                          )}
+            <div className="space-y-2">
+              {atendimentos
+                .sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime())
+                .map((a) => (
+                  <Card key={a.id} className="transition-shadow hover:shadow-md">
+                    <CardContent className="p-4 flex items-center gap-4">
+                      {/* Horário */}
+                      <div className="text-center shrink-0 w-14">
+                        <p className="text-lg font-semibold font-mono text-slate-900">
+                          {formatHora(a.dataHora)}
+                        </p>
+                      </div>
+
+                      <div className="h-10 w-px bg-slate-200 shrink-0" />
+
+                      {/* Info */}
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <User className="h-3.5 w-3.5 text-slate-400" />
+                          <p className="text-sm font-medium truncate">{a.pacienteNome}</p>
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
+                        <div className="flex items-center gap-2">
+                          <Stethoscope className="h-3.5 w-3.5 text-slate-400" />
+                          <p className="text-xs text-muted-foreground truncate">{a.terapeutaNome}</p>
+                        </div>
+                        {a.procedimentoDescricao && (
+                          <p className="text-xs text-muted-foreground truncate pl-5">
+                            {a.procedimentoDescricao}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Status */}
+                      <StatusBadge type="atendimento" status={a.status} />
+                    </CardContent>
+                  </Card>
+                ))}
+            </div>
           )}
         </div>
       </div>
