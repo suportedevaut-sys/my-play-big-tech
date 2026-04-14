@@ -14,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { alertasApi } from "@/lib/api/alertas";
-import type { Alerta } from "@/lib/types/alerta";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",

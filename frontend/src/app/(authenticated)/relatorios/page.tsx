@@ -4,8 +4,6 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  BarChart3,
-  Download,
   FileSpreadsheet,
   FileText,
   Users,
@@ -14,12 +12,9 @@ import {
   DollarSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -179,7 +174,7 @@ export default function RelatoriosPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {financeiro.itens.map((item: any, i: number) => (
+                  {financeiro.itens.map((item: Record<string, unknown>, i: number) => (
                     <TableRow key={i}>
                       <TableCell className="text-xs">{item.data}</TableCell>
                       <TableCell className="text-xs">{item.tipo}</TableCell>
@@ -224,7 +219,7 @@ export default function RelatoriosPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {terapeutas.terapeutas.map((t: any) => (
+                  {terapeutas.terapeutas.map((t: Record<string, unknown>) => (
                     <TableRow key={t.id}>
                       <TableCell className="font-medium">{t.nome}</TableCell>
                       <TableCell className="text-right">{t.totalAtendimentos}</TableCell>
@@ -266,7 +261,7 @@ export default function RelatoriosPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {planos.planos.map((p: any) => (
+                  {planos.planos.map((p: Record<string, unknown>) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.nome}</TableCell>
                       <TableCell className="text-right">{formatCurrency(p.totalFaturado)}</TableCell>
@@ -320,7 +315,7 @@ export default function RelatoriosPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {inadim.pacientes.map((p: any) => (
+                  {inadim.pacientes.map((p: Record<string, unknown>) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.nome}</TableCell>
                       <TableCell className="text-xs font-mono">{p.cpf}</TableCell>
