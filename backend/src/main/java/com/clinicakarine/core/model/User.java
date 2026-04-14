@@ -36,8 +36,10 @@ public class User implements UserDetails {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private Role role = Role.ADMIN;
 
+    @Builder.Default
     private boolean ativo = true;
 
     @Column(updatable = false)
