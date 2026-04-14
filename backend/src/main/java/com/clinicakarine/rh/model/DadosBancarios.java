@@ -1,10 +1,10 @@
-package com.clinicakarine.terapeutas.model;
+package com.clinicakarine.rh.model;
 
 import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "dados_bancarios")
+@Table(name = "rh_dados_bancarios")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
 @Builder
@@ -19,8 +19,8 @@ public class DadosBancarios {
     private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "terapeuta_id", nullable = false, unique = true)
-    private Terapeuta terapeuta;
+    @JoinColumn(name = "colaborador_id", nullable = false, unique = true)
+    private Colaborador colaborador;
 
     @Column(length = 100)
     private String banco;

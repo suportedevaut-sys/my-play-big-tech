@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   HeartPulse,
+  Briefcase,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
@@ -45,6 +46,12 @@ const menuGroups = [
       { title: "Recepcao", href: "/recepcao", icon: ClipboardList },
       { title: "Agenda", href: "/recepcao/agenda", icon: CalendarCheck },
       { title: "Prontuarios", href: "/prontuarios", icon: BookOpen },
+    ],
+  },
+  {
+    label: "RH",
+    items: [
+      { title: "Colaboradores", href: "/rh/colaboradores", icon: Briefcase },
     ],
   },
   {

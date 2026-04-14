@@ -13,6 +13,7 @@ import com.clinicakarine.planos.model.TabelaProcedimento;
 import com.clinicakarine.planos.repository.PlanoSaudeRepository;
 import com.clinicakarine.planos.repository.TabelaProcedimentoRepository;
 import com.clinicakarine.terapeutas.model.Terapeuta;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
 import com.clinicakarine.tiss.model.FaturamentoPlano;
 import com.clinicakarine.tiss.model.GuiaTISS;
@@ -75,6 +76,9 @@ class TissApiTest {
     private TerapeutaRepository terapeutaRepository;
 
     @Autowired
+    private ColaboradorRepository colaboradorRepository;
+
+    @Autowired
     private PlanoSaudeRepository planoSaudeRepository;
 
     @Autowired
@@ -118,6 +122,7 @@ class TissApiTest {
         atendimentoRepository.deleteAll();
         pacientePlanoRepository.deleteAll();
         procedimentoRepository.deleteAll();
+        colaboradorRepository.deleteAll();
         pacienteRepository.deleteAll();
         terapeutaRepository.deleteAll();
         planoSaudeRepository.deleteAll();
@@ -134,7 +139,6 @@ class TissApiTest {
             .nome("Dra. Beatriz")
             .cpf("55566677788")
             .registroConselho("CREFITO-456")
-            .valorPorSessao(new BigDecimal("120.00"))
             .build());
 
         plano = planoSaudeRepository.save(PlanoSaude.builder()

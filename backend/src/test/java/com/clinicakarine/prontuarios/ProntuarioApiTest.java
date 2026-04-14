@@ -16,6 +16,7 @@ import com.clinicakarine.prontuarios.repository.ProntuarioModeloRepository;
 import com.clinicakarine.prontuarios.repository.ProntuarioRepository;
 import com.clinicakarine.terapeutas.model.Especialidade;
 import com.clinicakarine.terapeutas.model.Terapeuta;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import com.clinicakarine.terapeutas.repository.EspecialidadeRepository;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
 import com.clinicakarine.tiss.repository.FaturamentoPlanoRepository;
@@ -52,6 +53,7 @@ class ProntuarioApiTest {
     @Autowired private EvolucaoRepository evolucaoRepository;
     @Autowired private PacienteRepository pacienteRepository;
     @Autowired private TerapeutaRepository terapeutaRepository;
+    @Autowired private ColaboradorRepository colaboradorRepository;
     @Autowired private EspecialidadeRepository especialidadeRepository;
     @Autowired private AtendimentoRepository atendimentoRepository;
     @Autowired private GlosaRepository glosaRepository;
@@ -77,6 +79,7 @@ class ProntuarioApiTest {
         lancamentoRepository.deleteAll();
         folhaRepository.deleteAll();
         atendimentoRepository.deleteAll();
+        colaboradorRepository.deleteAll();
         pacienteRepository.deleteAll();
         terapeutaRepository.deleteAll();
         especialidadeRepository.deleteAll();
@@ -98,7 +101,6 @@ class ProntuarioApiTest {
             .registroConselho("CREFITO-123")
             .telefone("11988888888")
             .email("ana@email.com")
-            .valorPorSessao(new BigDecimal("100.00"))
             .build());
     }
 

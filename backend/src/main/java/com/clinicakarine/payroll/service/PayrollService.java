@@ -10,8 +10,8 @@ import com.clinicakarine.payroll.dto.FolhaResponse;
 import com.clinicakarine.payroll.model.FolhaPagamento;
 import com.clinicakarine.payroll.repository.AdiantamentoRepository;
 import com.clinicakarine.payroll.repository.FolhaPagamentoRepository;
-import com.clinicakarine.terapeutas.model.Terapeuta;
-import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
+import com.clinicakarine.rh.model.Colaborador;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ public class PayrollService {
 
     private final FolhaPagamentoRepository folhaRepository;
     private final AdiantamentoRepository adiantamentoRepository;
-    private final TerapeutaRepository terapeutaRepository;
+    private final ColaboradorRepository colaboradorRepository;
     private final AtendimentoRepository atendimentoRepository;
     private final LancamentoRepository lancamentoRepository;
     private final CategoriaLancamentoRepository categoriaRepository;
@@ -45,30 +45,34 @@ public class PayrollService {
 
     @Transactional
     public List<FolhaResponse> calcular(String competencia) {
-        List<Terapeuta> terapeutas = terapeutaRepository.findByAtivoTrue();
+        List<Colaborador> colaboradores = colaboradorRepository.findByStatusInOrderByTerapeuta_Nome(
+            List.of(Colaborador.Status.ATIVO, Colaborador.Status.FERIAS)
+        );
         YearMonth ym = YearMonth.parse(competencia);
         LocalDateTime inicio = ym.atDay(1).atStartOfDay();
         LocalDateTime fim = ym.atEndOfMonth().atTime(23, 59, 59);
 
-        for (Terapeuta t : terapeutas) {
+        for (Colaborador c : colaboradores) {
+            Long terapeutaId = c.getTerapeuta().getId();
+
             List<Atendimento> realizados = atendimentoRepository
                 .findByTerapeutaIdAndStatusAndDataHoraBetween(
-                    t.getId(), Atendimento.Status.REALIZADO, inicio, fim
+                    terapeutaId, Atendimento.Status.REALIZADO, inicio, fim
                 );
 
-            BigDecimal bruto = t.getValorPorSessao().multiply(BigDecimal.valueOf(realizados.size()));
-            BigDecimal adiantamentos = adiantamentoRepository.sumByTerapeutaAndCompetencia(t.getId(), competencia);
+            BigDecimal bruto = c.getValorPorSessao().multiply(BigDecimal.valueOf(realizados.size()));
+            BigDecimal adiantamentos = adiantamentoRepository.sumByColaboradorAndCompetencia(c.getId(), competencia);
             BigDecimal liquido = bruto.subtract(adiantamentos);
-            LocalDate dataPag = calcularDataPagamento(t.getDataPagamento(), ym);
+            LocalDate dataPag = calcularDataPagamento(c.getDataPagamento(), ym);
 
-            FolhaPagamento folha = folhaRepository.findByTerapeutaIdAndCompetencia(t.getId(), competencia)
+            FolhaPagamento folha = folhaRepository.findByColaboradorIdAndCompetencia(c.getId(), competencia)
                 .orElse(FolhaPagamento.builder()
-                    .terapeuta(t)
+                    .colaborador(c)
                     .competencia(competencia)
                     .build());
 
             folha.setTotalAtendimentos(realizados.size());
-            folha.setValorPorSessao(t.getValorPorSessao());
+            folha.setValorPorSessao(c.getValorPorSessao());
             folha.setValorBruto(bruto);
             folha.setTotalAdiantamentos(adiantamentos);
             folha.setValorLiquido(liquido);
@@ -94,7 +98,6 @@ public class PayrollService {
         f.setStatus(FolhaPagamento.Status.PAGA);
         f.setPagoEm(LocalDateTime.now());
 
-        // Cria lancamento de saida automaticamente
         CategoriaLancamento catSalario = categoriaRepository
             .findByNomeAndTipo("salario_terapeuta", CategoriaLancamento.Tipo.SAIDA)
             .orElse(null);
@@ -103,11 +106,11 @@ public class PayrollService {
             Lancamento lancamento = Lancamento.builder()
                 .tipo(Lancamento.Tipo.SAIDA)
                 .categoria(catSalario)
-                .descricao("Pagamento " + f.getTerapeuta().getNome() + " — " + f.getCompetencia())
+                .descricao("Pagamento " + f.getColaborador().getTerapeuta().getNome() + " — " + f.getCompetencia())
                 .valor(f.getValorLiquido())
                 .dataVencimento(f.getDataPagamento())
                 .dataPagamento(LocalDate.now())
-                .terapeuta(f.getTerapeuta())
+                .terapeuta(f.getColaborador().getTerapeuta())
                 .status(Lancamento.Status.PAGO)
                 .build();
             lancamentoRepository.save(lancamento);
@@ -116,7 +119,7 @@ public class PayrollService {
         return FolhaResponse.fromEntity(folhaRepository.save(f));
     }
 
-    private LocalDate calcularDataPagamento(Terapeuta.DataPagamento regra, YearMonth competencia) {
+    private LocalDate calcularDataPagamento(Colaborador.DataPagamento regra, YearMonth competencia) {
         YearMonth mesPagamento = competencia.plusMonths(1);
 
         return switch (regra) {

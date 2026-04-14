@@ -28,8 +28,8 @@
 |  | Security | | Module | | Engine| | Module    | |
 |  +----------+ +--------+ +-------+ +-----------+ |
 |  +----------+ +--------+ +-------+ +-----------+ |
-|  | Pacientes| | Planos | | Glosa | | Payroll   | |
-|  | Module   | | Module | | Module| | Module    | |
+|  | Pacientes| | Planos | | Glosa | | RH +      | |
+|  | Module   | | Module | | Module| | Payroll   | |
 |  +----------+ +--------+ +-------+ +-----------+ |
 |  +----------+ +---------------------------+      |
 |  | Alertas  | | Relatorios (PDF/Excel)    |      |
@@ -77,14 +77,11 @@ Paciente
 ├── status_financeiro (em_dia | inadimplente)
 └── historico_atendimentos
 
-Terapeuta
+Terapeuta (cadastro profissional — dados clinicos)
 ├── nome, cpf, registro_conselho (CREFITO)
 ├── especialidades[] (M2M → Especialidade)
-├── valor_por_sessao (pode variar por plano)
-├── tipo_contrato (PJ | CLT | autonomo)
-├── dados_bancarios (banco, ag, conta, pix)
-├── data_pagamento (ultimo_dia_util | dia_5 | dia_7 | dia_15)
-└── adiantamentos[]
+├── telefone, email
+└── ativo
 
 Especialidade
 ├── nome (Fisioterapia, Pilates, Hidroterapia, etc.)
@@ -212,9 +209,52 @@ Lancamento
 └── comprovante
 ```
 
-### 3.6 Modulo de Payroll (Folha de Pagamento)
+### 3.6 Modulo de RH + Payroll
 
-(Mesma estrutura — FolhaPagamento, Adiantamento, calculo automatico)
+```
+Colaborador (vinculo empregaticio/contratual do terapeuta)
+├── terapeuta (FK → Terapeuta, OneToOne)
+├── tipoContrato (PJ | CLT | AUTONOMO)
+├── valorPorSessao (R$)
+├── cargaHorariaSemanal (horas, opcional)
+├── dataAdmissao
+├── dataDemissao (null = ativo)
+├── dataPagamento (ULTIMO_DIA_UTIL | DIA_5 | DIA_7 | DIA_15)
+├── status (ATIVO | INATIVO | FERIAS | AFASTADO)
+├── observacoes
+└── dadosBancarios (OneToOne)
+
+DadosBancarios (migrado de Terapeuta → Colaborador)
+├── colaborador (FK)
+├── banco, agencia, conta, tipoConta
+└── pix
+
+HistoricoSalarial (registro de alteracoes)
+├── colaborador (FK)
+├── valorAnterior, valorNovo
+├── dataAlteracao
+└── motivo
+
+FolhaPagamento (ja existente, agora referencia Colaborador)
+├── colaborador (FK) — antes era terapeuta direto
+├── competencia, totalAtendimentos
+├── valorBruto, totalAdiantamentos, outrosDescontos, valorLiquido
+├── dataPagamento, status
+└── atendimentos[]
+
+Adiantamento (ja existente, agora referencia Colaborador)
+├── colaborador (FK) — antes era terapeuta direto
+├── valor, data, competencia, descricao
+```
+
+**Fluxo de admissao:**
+  Terapeuta cadastrado (dados profissionais)
+    → RH cria Colaborador (contrato, valor, banco)
+    → Sistema calcula folha a partir do Colaborador
+
+**Fluxo de demissao:**
+  RH preenche dataDemissao → status = INATIVO
+    → Terapeuta continua no historico mas sai do calculo de folha
 
 ### 3.7 Modulo de Alertas
 
@@ -315,6 +355,15 @@ GET    /api/financeiro/lancamentos
 POST   /api/financeiro/lancamentos
 PUT    /api/financeiro/lancamentos/:id/pagar
 
+# RH — Colaboradores
+GET    /api/rh/colaboradores                       # listar colaboradores ativos
+GET    /api/rh/colaboradores/:id                   # detalhe do colaborador
+POST   /api/rh/colaboradores                       # admitir (criar vinculo)
+PUT    /api/rh/colaboradores/:id                   # atualizar contrato/valor
+PUT    /api/rh/colaboradores/:id/demitir           # demissao (preenche dataDemissao)
+PUT    /api/rh/colaboradores/:id/reativar          # reativar colaborador
+GET    /api/rh/colaboradores/:id/historico-salarial # historico de alteracoes
+
 # Folha de Pagamento
 GET    /api/payroll/:competencia
 POST   /api/payroll/:competencia/calcular
@@ -370,6 +419,7 @@ backend/
 │   ├── planos/                    # PlanoSaude, TabelaProcedimento
 │   ├── atendimentos/              # Atendimento, validacao
 │   ├── financeiro/                # Lancamento, Categoria, dashboard
+│   ├── rh/                        # Colaborador, DadosBancarios, HistoricoSalarial
 │   ├── payroll/                   # FolhaPagamento, Adiantamento
 │   ├── tiss/                      # GuiaTISS, LoteTISS (fase 5)
 │   ├── glosas/                    # Glosa (fase 5)

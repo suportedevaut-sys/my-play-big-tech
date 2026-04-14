@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Pattern;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -16,14 +15,6 @@ import java.util.Set;
 @NoArgsConstructor @AllArgsConstructor
 @Builder
 public class Terapeuta {
-
-    public enum TipoContrato {
-        PJ, CLT, AUTONOMO
-    }
-
-    public enum DataPagamento {
-        ULTIMO_DIA_UTIL, DIA_5, DIA_7, DIA_15
-    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,17 +39,6 @@ public class Terapeuta {
 
     private String email;
 
-    @Enumerated(EnumType.STRING)
-    @Builder.Default
-    private TipoContrato tipoContrato = TipoContrato.AUTONOMO;
-
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal valorPorSessao;
-
-    @Enumerated(EnumType.STRING)
-    @Builder.Default
-    private DataPagamento dataPagamento = DataPagamento.ULTIMO_DIA_UTIL;
-
     @Builder.Default
     private boolean ativo = true;
 
@@ -66,9 +46,6 @@ public class Terapeuta {
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
-
-    @OneToOne(mappedBy = "terapeuta", cascade = CascadeType.ALL, orphanRemoval = true)
-    private DadosBancarios dadosBancarios;
 
     @ManyToMany
     @JoinTable(

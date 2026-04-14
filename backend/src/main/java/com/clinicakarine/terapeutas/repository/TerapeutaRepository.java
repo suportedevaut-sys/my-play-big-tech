@@ -18,9 +18,9 @@ public interface TerapeutaRepository extends JpaRepository<Terapeuta, Long> {
 
     boolean existsByCpf(String cpf);
 
-    @Query("SELECT DISTINCT t FROM Terapeuta t LEFT JOIN FETCH t.especialidades LEFT JOIN FETCH t.dadosBancarios")
+    @Query("SELECT DISTINCT t FROM Terapeuta t LEFT JOIN FETCH t.especialidades")
     List<Terapeuta> findAllWithEspecialidades();
 
-    @Query("SELECT t FROM Terapeuta t LEFT JOIN FETCH t.especialidades LEFT JOIN FETCH t.dadosBancarios WHERE t.id = :id")
+    @Query("SELECT t FROM Terapeuta t LEFT JOIN FETCH t.especialidades WHERE t.id = :id")
     Optional<Terapeuta> findByIdWithEspecialidades(@Param("id") Long id);
 }

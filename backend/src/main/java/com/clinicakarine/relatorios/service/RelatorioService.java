@@ -6,6 +6,8 @@ import com.clinicakarine.financeiro.model.Lancamento;
 import com.clinicakarine.financeiro.repository.LancamentoRepository;
 import com.clinicakarine.pacientes.model.Paciente;
 import com.clinicakarine.relatorios.dto.*;
+import com.clinicakarine.rh.model.Colaborador;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import com.clinicakarine.terapeutas.model.Terapeuta;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
 import com.clinicakarine.tiss.model.FaturamentoPlano;
@@ -33,6 +35,7 @@ public class RelatorioService {
     private final LancamentoRepository lancamentoRepository;
     private final AtendimentoRepository atendimentoRepository;
     private final TerapeutaRepository terapeutaRepository;
+    private final ColaboradorRepository colaboradorRepository;
     private final PlanoSaudeRepository planoSaudeRepository;
     private final FaturamentoPlanoRepository faturamentoRepository;
 
@@ -90,14 +93,18 @@ public class RelatorioService {
                 int cancelados = (int) atendimentos.stream()
                     .filter(a -> a.getStatus() == Atendimento.Status.CANCELADO).count();
 
+                BigDecimal valorSessao = colaboradorRepository.findByTerapeutaId(t.getId())
+                    .map(Colaborador::getValorPorSessao)
+                    .orElse(BigDecimal.ZERO);
+
                 return RelatorioTerapeutaResponse.ResumoTerapeuta.builder()
                     .id(t.getId())
                     .nome(t.getNome())
                     .totalAtendimentos(atendimentos.size())
                     .realizados(realizados)
                     .cancelados(cancelados)
-                    .valorPorSessao(t.getValorPorSessao())
-                    .totalFaturado(t.getValorPorSessao().multiply(BigDecimal.valueOf(realizados)))
+                    .valorPorSessao(valorSessao)
+                    .totalFaturado(valorSessao.multiply(BigDecimal.valueOf(realizados)))
                     .build();
             })
             .filter(r -> r.getTotalAtendimentos() > 0)

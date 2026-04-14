@@ -10,5 +10,5 @@ public interface FolhaPagamentoRepository extends JpaRepository<FolhaPagamento, 
 
     List<FolhaPagamento> findByCompetenciaOrderByDataPagamento(String competencia);
 
-    Optional<FolhaPagamento> findByTerapeutaIdAndCompetencia(Long terapeutaId, String competencia);
+    Optional<FolhaPagamento> findByColaboradorIdAndCompetencia(Long colaboradorId, String competencia);
 }

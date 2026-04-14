@@ -7,6 +7,7 @@ import com.clinicakarine.payroll.repository.FolhaPagamentoRepository;
 import com.clinicakarine.prontuarios.repository.EvolucaoRepository;
 import com.clinicakarine.prontuarios.repository.ProntuarioModeloRepository;
 import com.clinicakarine.prontuarios.repository.ProntuarioRepository;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import com.clinicakarine.terapeutas.model.Especialidade;
 import com.clinicakarine.terapeutas.model.Terapeuta;
 import com.clinicakarine.terapeutas.repository.EspecialidadeRepository;
@@ -24,8 +25,6 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -36,44 +35,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "ADMIN")
 class TerapeutaApiTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private TerapeutaRepository terapeutaRepository;
-
-    @Autowired
-    private EspecialidadeRepository especialidadeRepository;
-
-    @Autowired
-    private GlosaRepository glosaRepository;
-
-    @Autowired
-    private GuiaTISSRepository guiaRepository;
-
-    @Autowired
-    private LoteTISSRepository loteRepository;
-
-    @Autowired
-    private FaturamentoPlanoRepository faturamentoRepository;
-
-    @Autowired
-    private LancamentoRepository lancamentoRepository;
-
-    @Autowired
-    private FolhaPagamentoRepository folhaRepository;
-
-    @Autowired
-    private AtendimentoRepository atendimentoRepository;
-
-    @Autowired
-    private EvolucaoRepository evolucaoRepository;
-
-    @Autowired
-    private ProntuarioRepository prontuarioRepository;
-
-    @Autowired
-    private ProntuarioModeloRepository prontuarioModeloRepository;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private TerapeutaRepository terapeutaRepository;
+    @Autowired private EspecialidadeRepository especialidadeRepository;
+    @Autowired private GlosaRepository glosaRepository;
+    @Autowired private GuiaTISSRepository guiaRepository;
+    @Autowired private LoteTISSRepository loteRepository;
+    @Autowired private FaturamentoPlanoRepository faturamentoRepository;
+    @Autowired private LancamentoRepository lancamentoRepository;
+    @Autowired private FolhaPagamentoRepository folhaRepository;
+    @Autowired private AtendimentoRepository atendimentoRepository;
+    @Autowired private EvolucaoRepository evolucaoRepository;
+    @Autowired private ProntuarioRepository prontuarioRepository;
+    @Autowired private ProntuarioModeloRepository prontuarioModeloRepository;
+    @Autowired private ColaboradorRepository colaboradorRepository;
 
     @BeforeEach
     void setUp() {
@@ -86,6 +61,7 @@ class TerapeutaApiTest {
         faturamentoRepository.deleteAll();
         lancamentoRepository.deleteAll();
         folhaRepository.deleteAll();
+        colaboradorRepository.deleteAll();
         atendimentoRepository.deleteAll();
         terapeutaRepository.deleteAll();
         especialidadeRepository.deleteAll();
@@ -99,10 +75,7 @@ class TerapeutaApiTest {
                 "cpf": "11111111111",
                 "registroConselho": "CREFITO-123",
                 "telefone": "27999999999",
-                "email": "ana@clinica.com",
-                "tipoContrato": "PJ",
-                "valorPorSessao": 150.00,
-                "dataPagamento": "DIA_5"
+                "email": "ana@clinica.com"
             }
             """;
 
@@ -113,36 +86,7 @@ class TerapeutaApiTest {
             .andExpect(jsonPath("$.id").isNumber())
             .andExpect(jsonPath("$.nome").value("Ana Fisio"))
             .andExpect(jsonPath("$.registroConselho").value("CREFITO-123"))
-            .andExpect(jsonPath("$.tipoContrato").value("PJ"))
-            .andExpect(jsonPath("$.valorPorSessao").value(150.00))
-            .andExpect(jsonPath("$.dataPagamento").value("DIA_5"))
             .andExpect(jsonPath("$.ativo").value(true));
-    }
-
-    @Test
-    void deveCriarTerapeutaComDadosBancarios() throws Exception {
-        String json = """
-            {
-                "nome": "Ana Fisio",
-                "cpf": "11111111111",
-                "valorPorSessao": 150.00,
-                "dadosBancarios": {
-                    "banco": "Itau",
-                    "agencia": "1234",
-                    "conta": "56789-0",
-                    "tipoConta": "CORRENTE",
-                    "pix": "ana@email.com"
-                }
-            }
-            """;
-
-        mockMvc.perform(post("/api/terapeutas")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.dadosBancarios.banco").value("Itau"))
-            .andExpect(jsonPath("$.dadosBancarios.agencia").value("1234"))
-            .andExpect(jsonPath("$.dadosBancarios.pix").value("ana@email.com"));
     }
 
     @Test
@@ -154,7 +98,6 @@ class TerapeutaApiTest {
             {
                 "nome": "Ana Fisio",
                 "cpf": "11111111111",
-                "valorPorSessao": 150.00,
                 "especialidadeIds": [%d, %d]
             }
             """, fisio.getId(), pilates.getId());
@@ -200,9 +143,7 @@ class TerapeutaApiTest {
         String json = """
             {
                 "nome": "Ana Silva Fisio",
-                "cpf": "11111111111",
-                "valorPorSessao": 180.00,
-                "tipoContrato": "CLT"
+                "cpf": "11111111111"
             }
             """;
 
@@ -210,9 +151,7 @@ class TerapeutaApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.nome").value("Ana Silva Fisio"))
-            .andExpect(jsonPath("$.valorPorSessao").value(180.00))
-            .andExpect(jsonPath("$.tipoContrato").value("CLT"));
+            .andExpect(jsonPath("$.nome").value("Ana Silva Fisio"));
     }
 
     @Test
@@ -220,8 +159,7 @@ class TerapeutaApiTest {
         String json = """
             {
                 "nome": "",
-                "cpf": "11111111111",
-                "valorPorSessao": 150.00
+                "cpf": "11111111111"
             }
             """;
 
@@ -236,23 +174,7 @@ class TerapeutaApiTest {
         String json = """
             {
                 "nome": "Ana Fisio",
-                "cpf": "123",
-                "valorPorSessao": 150.00
-            }
-            """;
-
-        mockMvc.perform(post("/api/terapeutas")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json))
-            .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void deveRejeitarSemValorSessao() throws Exception {
-        String json = """
-            {
-                "nome": "Ana Fisio",
-                "cpf": "11111111111"
+                "cpf": "123"
             }
             """;
 
@@ -268,7 +190,6 @@ class TerapeutaApiTest {
         return terapeutaRepository.save(Terapeuta.builder()
             .nome(nome)
             .cpf(cpf)
-            .valorPorSessao(new BigDecimal("150.00"))
             .build());
     }
 }

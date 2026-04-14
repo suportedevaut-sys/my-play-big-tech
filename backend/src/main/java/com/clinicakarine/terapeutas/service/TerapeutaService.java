@@ -2,7 +2,6 @@ package com.clinicakarine.terapeutas.service;
 
 import com.clinicakarine.terapeutas.dto.TerapeutaRequest;
 import com.clinicakarine.terapeutas.dto.TerapeutaResponse;
-import com.clinicakarine.terapeutas.model.DadosBancarios;
 import com.clinicakarine.terapeutas.model.Especialidade;
 import com.clinicakarine.terapeutas.model.Terapeuta;
 import com.clinicakarine.terapeutas.repository.EspecialidadeRepository;
@@ -42,26 +41,7 @@ public class TerapeutaService {
             .registroConselho(req.getRegistroConselho())
             .telefone(req.getTelefone())
             .email(req.getEmail())
-            .tipoContrato(req.getTipoContrato() != null
-                ? Terapeuta.TipoContrato.valueOf(req.getTipoContrato()) : Terapeuta.TipoContrato.AUTONOMO)
-            .valorPorSessao(req.getValorPorSessao())
-            .dataPagamento(req.getDataPagamento() != null
-                ? Terapeuta.DataPagamento.valueOf(req.getDataPagamento()) : Terapeuta.DataPagamento.ULTIMO_DIA_UTIL)
             .build();
-
-        if (req.getDadosBancarios() != null) {
-            var dbReq = req.getDadosBancarios();
-            DadosBancarios db = DadosBancarios.builder()
-                .terapeuta(t)
-                .banco(dbReq.getBanco())
-                .agencia(dbReq.getAgencia())
-                .conta(dbReq.getConta())
-                .tipoConta(dbReq.getTipoConta() != null
-                    ? DadosBancarios.TipoConta.valueOf(dbReq.getTipoConta()) : DadosBancarios.TipoConta.CORRENTE)
-                .pix(dbReq.getPix())
-                .build();
-            t.setDadosBancarios(db);
-        }
 
         if (req.getEspecialidadeIds() != null && !req.getEspecialidadeIds().isEmpty()) {
             List<Especialidade> esps = especialidadeRepository.findAllById(req.getEspecialidadeIds());
@@ -79,13 +59,6 @@ public class TerapeutaService {
         t.setRegistroConselho(req.getRegistroConselho());
         t.setTelefone(req.getTelefone());
         t.setEmail(req.getEmail());
-        t.setValorPorSessao(req.getValorPorSessao());
-        if (req.getTipoContrato() != null) {
-            t.setTipoContrato(Terapeuta.TipoContrato.valueOf(req.getTipoContrato()));
-        }
-        if (req.getDataPagamento() != null) {
-            t.setDataPagamento(Terapeuta.DataPagamento.valueOf(req.getDataPagamento()));
-        }
 
         if (req.getEspecialidadeIds() != null) {
             List<Especialidade> esps = especialidadeRepository.findAllById(req.getEspecialidadeIds());

@@ -17,6 +17,7 @@ import com.clinicakarine.planos.model.PlanoSaude;
 import com.clinicakarine.planos.model.TabelaProcedimento;
 import com.clinicakarine.planos.repository.PlanoSaudeRepository;
 import com.clinicakarine.planos.repository.TabelaProcedimentoRepository;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import com.clinicakarine.terapeutas.model.Terapeuta;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
 import com.clinicakarine.tiss.repository.GuiaTISSRepository;
@@ -59,6 +60,9 @@ class AtendimentoApiTest {
 
     @Autowired
     private TerapeutaRepository terapeutaRepository;
+
+    @Autowired
+    private ColaboradorRepository colaboradorRepository;
 
     @Autowired
     private PlanoSaudeRepository planoSaudeRepository;
@@ -107,6 +111,7 @@ class AtendimentoApiTest {
         faturamentoRepository.deleteAll();
         lancamentoRepository.deleteAll();
         atendimentoRepository.deleteAll();
+        colaboradorRepository.deleteAll();
         pacientePlanoRepository.deleteAll();
         procedimentoRepository.deleteAll();
         pacienteRepository.deleteAll();
@@ -125,7 +130,6 @@ class AtendimentoApiTest {
             .nome("Dr. Carlos")
             .cpf("98765432100")
             .registroConselho("CREFITO-123")
-            .valorPorSessao(new BigDecimal("150.00"))
             .build());
 
         categoriaParticular = categoriaLancamentoRepository

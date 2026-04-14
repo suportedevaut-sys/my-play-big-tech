@@ -28,6 +28,7 @@ const pageTitles: Record<string, string> = {
   "/payroll": "Folha de Pagamento",
   "/relatorios": "Relatorios",
   "/prontuarios": "Prontuarios",
+  "/rh/colaboradores": "RH — Colaboradores",
 };
 
 const TIPO_ICON: Record<string, typeof Bell> = {

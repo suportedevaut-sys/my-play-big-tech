@@ -12,6 +12,7 @@ import com.clinicakarine.planos.model.PlanoSaude;
 import com.clinicakarine.planos.model.TabelaProcedimento;
 import com.clinicakarine.planos.repository.PlanoSaudeRepository;
 import com.clinicakarine.planos.repository.TabelaProcedimentoRepository;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import com.clinicakarine.terapeutas.model.Terapeuta;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
 import com.clinicakarine.tiss.model.GuiaTISS;
@@ -72,6 +73,9 @@ class GlosaApiTest {
     private TerapeutaRepository terapeutaRepository;
 
     @Autowired
+    private ColaboradorRepository colaboradorRepository;
+
+    @Autowired
     private PlanoSaudeRepository planoSaudeRepository;
 
     @Autowired
@@ -107,6 +111,7 @@ class GlosaApiTest {
         atendimentoRepository.deleteAll();
         pacientePlanoRepository.deleteAll();
         procedimentoRepository.deleteAll();
+        colaboradorRepository.deleteAll();
         pacienteRepository.deleteAll();
         terapeutaRepository.deleteAll();
         planoSaudeRepository.deleteAll();
@@ -123,7 +128,6 @@ class GlosaApiTest {
             .nome("Dr. Marcos")
             .cpf("44433322211")
             .registroConselho("CREFITO-789")
-            .valorPorSessao(new BigDecimal("100.00"))
             .build());
 
         PlanoSaude plano = planoSaudeRepository.save(PlanoSaude.builder()

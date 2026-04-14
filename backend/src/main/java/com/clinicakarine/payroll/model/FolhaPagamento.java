@@ -2,7 +2,7 @@ package com.clinicakarine.payroll.model;
 
 import com.clinicakarine.atendimentos.model.Atendimento;
 import com.clinicakarine.core.model.User;
-import com.clinicakarine.terapeutas.model.Terapeuta;
+import com.clinicakarine.rh.model.Colaborador;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -14,7 +14,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "folhas_pagamento", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"terapeuta_id", "competencia"})
+    @UniqueConstraint(columnNames = {"colaborador_id", "competencia"})
 })
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
@@ -30,8 +30,8 @@ public class FolhaPagamento {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "terapeuta_id", nullable = false)
-    private Terapeuta terapeuta;
+    @JoinColumn(name = "colaborador_id", nullable = false)
+    private Colaborador colaborador;
 
     @Column(nullable = false, length = 7)
     private String competencia;

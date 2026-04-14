@@ -10,12 +10,12 @@ import java.util.List;
 
 public interface AdiantamentoRepository extends JpaRepository<Adiantamento, Long> {
 
-    List<Adiantamento> findByTerapeutaIdAndCompetencia(Long terapeutaId, String competencia);
+    List<Adiantamento> findByColaboradorIdAndCompetencia(Long colaboradorId, String competencia);
 
     @Query("SELECT COALESCE(SUM(a.valor), 0) FROM Adiantamento a " +
-           "WHERE a.terapeuta.id = :terapeutaId AND a.competencia = :competencia")
-    BigDecimal sumByTerapeutaAndCompetencia(
-        @Param("terapeutaId") Long terapeutaId,
+           "WHERE a.colaborador.id = :colaboradorId AND a.competencia = :competencia")
+    BigDecimal sumByColaboradorAndCompetencia(
+        @Param("colaboradorId") Long colaboradorId,
         @Param("competencia") String competencia
     );
 }

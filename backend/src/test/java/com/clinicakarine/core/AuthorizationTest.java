@@ -99,8 +99,7 @@ class AuthorizationTest {
         String json = """
             {
                 "nome": "Auth Test Terapeuta",
-                "cpf": "77766655544",
-                "valorPorSessao": 150.00
+                "cpf": "77766655544"
             }
             """;
         mockMvc.perform(post("/api/terapeutas")
@@ -115,8 +114,7 @@ class AuthorizationTest {
         String json = """
             {
                 "nome": "Auth Test Terapeuta",
-                "cpf": "77766655544",
-                "valorPorSessao": 150.00
+                "cpf": "77766655544"
             }
             """;
         mockMvc.perform(post("/api/terapeutas")

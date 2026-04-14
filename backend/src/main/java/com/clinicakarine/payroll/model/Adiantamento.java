@@ -1,7 +1,7 @@
 package com.clinicakarine.payroll.model;
 
 import com.clinicakarine.core.model.User;
-import com.clinicakarine.terapeutas.model.Terapeuta;
+import com.clinicakarine.rh.model.Colaborador;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -21,8 +21,8 @@ public class Adiantamento {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "terapeuta_id", nullable = false)
-    private Terapeuta terapeuta;
+    @JoinColumn(name = "colaborador_id", nullable = false)
+    private Colaborador colaborador;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal valor;

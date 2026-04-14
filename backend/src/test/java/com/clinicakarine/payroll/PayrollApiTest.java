@@ -14,6 +14,8 @@ import com.clinicakarine.payroll.repository.FolhaPagamentoRepository;
 import com.clinicakarine.glosas.repository.GlosaRepository;
 import com.clinicakarine.prontuarios.repository.EvolucaoRepository;
 import com.clinicakarine.prontuarios.repository.ProntuarioRepository;
+import com.clinicakarine.rh.model.Colaborador;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
 import com.clinicakarine.terapeutas.model.Terapeuta;
 import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
 import com.clinicakarine.tiss.repository.GuiaTISSRepository;
@@ -44,49 +46,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "ADMIN")
 class PayrollApiTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private FolhaPagamentoRepository folhaRepository;
-
-    @Autowired
-    private AdiantamentoRepository adiantamentoRepository;
-
-    @Autowired
-    private AtendimentoRepository atendimentoRepository;
-
-    @Autowired
-    private TerapeutaRepository terapeutaRepository;
-
-    @Autowired
-    private PacienteRepository pacienteRepository;
-
-    @Autowired
-    private LancamentoRepository lancamentoRepository;
-
-    @Autowired
-    private CategoriaLancamentoRepository categoriaRepository;
-
-    @Autowired
-    private GlosaRepository glosaRepository;
-
-    @Autowired
-    private GuiaTISSRepository guiaRepository;
-
-    @Autowired
-    private LoteTISSRepository loteRepository;
-
-    @Autowired
-    private FaturamentoPlanoRepository faturamentoRepository;
-
-    @Autowired
-    private EvolucaoRepository evolucaoRepository;
-
-    @Autowired
-    private ProntuarioRepository prontuarioRepository;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private FolhaPagamentoRepository folhaRepository;
+    @Autowired private AdiantamentoRepository adiantamentoRepository;
+    @Autowired private AtendimentoRepository atendimentoRepository;
+    @Autowired private TerapeutaRepository terapeutaRepository;
+    @Autowired private ColaboradorRepository colaboradorRepository;
+    @Autowired private PacienteRepository pacienteRepository;
+    @Autowired private LancamentoRepository lancamentoRepository;
+    @Autowired private CategoriaLancamentoRepository categoriaRepository;
+    @Autowired private GlosaRepository glosaRepository;
+    @Autowired private GuiaTISSRepository guiaRepository;
+    @Autowired private LoteTISSRepository loteRepository;
+    @Autowired private FaturamentoPlanoRepository faturamentoRepository;
+    @Autowired private EvolucaoRepository evolucaoRepository;
+    @Autowired private ProntuarioRepository prontuarioRepository;
 
     private Terapeuta terapeuta;
+    private Colaborador colaborador;
     private Paciente paciente;
 
     @BeforeEach
@@ -100,6 +77,7 @@ class PayrollApiTest {
         lancamentoRepository.deleteAll();
         folhaRepository.deleteAll();
         adiantamentoRepository.deleteAll();
+        colaboradorRepository.deleteAll();
         atendimentoRepository.deleteAll();
         pacienteRepository.deleteAll();
         terapeutaRepository.deleteAll();
@@ -108,8 +86,14 @@ class PayrollApiTest {
             .nome("Dr. Ana")
             .cpf("11122233344")
             .registroConselho("CREFITO-456")
+            .build());
+
+        colaborador = colaboradorRepository.save(Colaborador.builder()
+            .terapeuta(terapeuta)
+            .tipoContrato(Colaborador.TipoContrato.PJ)
             .valorPorSessao(new BigDecimal("100.00"))
-            .dataPagamento(Terapeuta.DataPagamento.DIA_5)
+            .dataAdmissao(LocalDate.of(2025, 1, 1))
+            .dataPagamento(Colaborador.DataPagamento.DIA_5)
             .build());
 
         paciente = pacienteRepository.save(Paciente.builder()
@@ -121,11 +105,8 @@ class PayrollApiTest {
             .build());
     }
 
-    // --- Calcular folha ---
-
     @Test
     void deveCalcularFolhaComAtendimentosRealizados() throws Exception {
-        // 3 atendimentos realizados em marco 2026
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 5, 10, 0));
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 12, 14, 0));
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 20, 9, 0));
@@ -147,9 +128,8 @@ class PayrollApiTest {
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 5, 10, 0));
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 12, 14, 0));
 
-        // Adiantamento de R$ 50
         adiantamentoRepository.save(Adiantamento.builder()
-            .terapeuta(terapeuta)
+            .colaborador(colaborador)
             .valor(new BigDecimal("50.00"))
             .data(LocalDate.of(2026, 3, 10))
             .competencia("2026-03")
@@ -173,7 +153,6 @@ class PayrollApiTest {
 
     @Test
     void naoDeveContarAtendimentosAgendadosNaFolha() throws Exception {
-        // Atendimento agendado (nao realizado)
         atendimentoRepository.save(Atendimento.builder()
             .paciente(paciente)
             .terapeuta(terapeuta)
@@ -181,7 +160,6 @@ class PayrollApiTest {
             .status(Atendimento.Status.AGENDADO)
             .build());
 
-        // Atendimento realizado
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 10, 10, 0));
 
         mockMvc.perform(post("/api/payroll/2026-03/calcular"))
@@ -190,17 +168,13 @@ class PayrollApiTest {
             .andExpect(jsonPath("$[0].valorBruto").value(100.00));
     }
 
-    // --- Listar ---
-
     @Test
     void deveListarFolhaPorCompetencia() throws Exception {
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 5, 10, 0));
 
-        // Calcular primeiro
         mockMvc.perform(post("/api/payroll/2026-03/calcular"))
             .andExpect(status().isOk());
 
-        // Listar
         mockMvc.perform(get("/api/payroll/2026-03"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(1)))
@@ -213,8 +187,6 @@ class PayrollApiTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(0)));
     }
-
-    // --- Conferir ---
 
     @Test
     void deveConferirFolha() throws Exception {
@@ -230,11 +202,8 @@ class PayrollApiTest {
             .andExpect(jsonPath("$.status").value("CONFERIDA"));
     }
 
-    // --- Pagar ---
-
     @Test
     void devePagarFolhaEGerarLancamentoSaida() throws Exception {
-        // Criar categoria que o PayrollService espera
         categoriaRepository.findByNomeAndTipo("salario_terapeuta", CategoriaLancamento.Tipo.SAIDA)
             .orElseGet(() -> categoriaRepository.save(CategoriaLancamento.builder()
                 .nome("salario_terapeuta")
@@ -254,7 +223,6 @@ class PayrollApiTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("PAGA"));
 
-        // Verificar lancamento de saida criado
         List<Lancamento> lancamentos = lancamentoRepository.findAll();
         assertThat(lancamentos).hasSize(1);
 
@@ -263,10 +231,7 @@ class PayrollApiTest {
         assertThat(l.getStatus()).isEqualTo(Lancamento.Status.PAGO);
         assertThat(l.getValor()).isEqualByComparingTo(new BigDecimal("200.00"));
         assertThat(l.getDescricao()).contains("Dr. Ana");
-        assertThat(l.getTerapeuta().getId()).isEqualTo(terapeuta.getId());
     }
-
-    // --- Recalcular ---
 
     @Test
     void deveRecalcularFolhaComNovosAtendimentos() throws Exception {
@@ -276,7 +241,6 @@ class PayrollApiTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].totalAtendimentos").value(1));
 
-        // Novo atendimento realizado
         criarAtendimentoRealizado(LocalDateTime.of(2026, 3, 20, 10, 0));
 
         mockMvc.perform(post("/api/payroll/2026-03/calcular"))
@@ -284,8 +248,6 @@ class PayrollApiTest {
             .andExpect(jsonPath("$[0].totalAtendimentos").value(2))
             .andExpect(jsonPath("$[0].valorBruto").value(200.00));
     }
-
-    // --- Helper ---
 
     private Atendimento criarAtendimentoRealizado(LocalDateTime dataHora) {
         return atendimentoRepository.save(Atendimento.builder()

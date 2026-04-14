@@ -315,18 +315,97 @@ erp-karine/
 
 ## FASE 8 — Polimento e Entrega
 
-### 8.1 Testes finais
-- [ ] Teste de fluxo completo end-to-end
+### 8.1 Design System — Identidade Visual Acqua
+- [x] Redesign completo do sistema com identidade visual Acqua Desenvolver
+- [x] Cores primarias: #126B93 (Acqua Blue), #0e9aa7 (Teal), #578860 (Green)
+- [x] Tela de login redesenhada — estilo VITALIS design system com branding Acqua
+- [x] Sidebar com icone HeartPulse, active states em teal, labels uppercase
+- [x] Navbar com glass effect (backdrop-blur), busca estilizada, notificacoes com gradiente
+- [x] StatusBadge customizado com dots coloridos por variante (success, danger, warning, info, neutral)
+- [x] Layout autenticado com bg-slate-50/50, spinner em Acqua Blue
+- [x] CSS variables atualizadas: primary, sidebar, accents, charts
 
-### 8.2 Seed data
-- [ ] CommandLineRunner com dados de exemplo
+### 8.2 Dashboard
+- [x] Dashboard completo com dados reais do backend
+- [x] 4 KPI cards: Receita, Despesas, Saldo, Inadimplentes
+- [x] 6 botoes de atalho rapido
+- [x] Graficos: AreaChart Receita x Despesa (6 meses), PieChart Despesas por Categoria, BarChart Atendimentos do mes
 
-### 8.3 Deploy producao
-- [ ] docker-compose.yml producao com Nginx + SSL
+### 8.3 Separacao Agenda vs Recepcao
+- [x] Agenda (/recepcao/agenda): somente visualizacao + agendamento de consultas
+  - Calendario com dots vermelhos nos dias com consulta
+  - Lista de consultas do dia selecionado (view-only, sem botoes de acao)
+  - Dialog para agendar nova consulta
+- [x] Recepcao (/recepcao): painel operacional do dia com fluxo completo
+  - Cards de resumo: Aguardando, Confirmados, Realizados, Total
+  - AGENDADO → botao Confirmar
+  - CONFIRMADO → botao Realizar (verde)
+  - REALIZADO → botao Cobrar (somente particulares, abre dialog de pagamento)
+  - CANCELADO → somente visualizacao
+
+### 8.4 Deploy Producao
+- [x] docker-compose.prod.yml com PostgreSQL 16, Redis 7, Backend, Frontend
+- [x] VPS: 147.93.185.60 — Ubuntu 22.04
+- [x] Dominio: clinica.logoschat.com.br
+- [x] Nginx reverse proxy: /api/ → backend:8000, / → frontend:3002
+- [x] SSL via Let's Encrypt (Certbot)
+- [x] Frontend em modo standalone (Next.js output: "standalone")
+- [x] Porta 3002 para nao conflitar com LogosChat (porta 3000/3001)
 - [ ] CI basico (GitHub Actions)
 - [ ] Backup automatico PostgreSQL
 
-### 8.4 Treinamento
+---
+
+## FASE 9 — Modulo de RH (Separacao Terapeuta vs Colaborador)
+
+### 9.1 Refatorar: mover dados de contrato/pagamento de Terapeuta para Colaborador
+- [x] Entity `Colaborador`:
+  - terapeuta (FK, OneToOne)
+  - tipoContrato (PJ | CLT | AUTONOMO)
+  - valorPorSessao, cargaHorariaSemanal (opcional)
+  - dataAdmissao, dataDemissao (null = ativo)
+  - dataPagamento (ULTIMO_DIA_UTIL | DIA_5 | DIA_7 | DIA_15)
+  - status (ATIVO | INATIVO | FERIAS | AFASTADO)
+  - observacoes
+- [x] Entity `DadosBancarios` migrado de Terapeuta → Colaborador (rh_dados_bancarios)
+- [x] Entity `HistoricoSalarial`:
+  - colaborador (FK), valorAnterior, valorNovo, dataAlteracao, motivo
+- [x] Remover de `Terapeuta`: tipoContrato, valorPorSessao, dataPagamento, dadosBancarios
+- [x] DTOs: ColaboradorRequest, ColaboradorResponse, HistoricoSalarialResponse
+- [x] Service com regras de admissao/demissao/reativacao + historico salarial automatico
+- [x] Controller REST: CRUD + demitir + reativar + historico
+- [x] RelatorioService adaptado para buscar valorPorSessao do Colaborador
+
+**Pronto quando:** Terapeuta tem apenas dados profissionais, Colaborador tem vinculo contratual, admissao e demissao funcionam via API.
+
+### 9.2 Adaptar Payroll para usar Colaborador
+- [x] FolhaPagamento: FK terapeuta → FK colaborador
+- [x] Adiantamento: FK terapeuta → FK colaborador
+- [x] PayrollService: calcular folha a partir de Colaborador (valor, dataPagamento)
+- [x] Apenas colaboradores com status ATIVO entram no calculo
+- [x] Testes adaptados — 172 testes passando
+
+**Pronto quando:** folha de pagamento calcula a partir do Colaborador, nao mais do Terapeuta.
+
+### 9.3 Frontend — Tela de RH
+- [ ] Pagina /rh/colaboradores (lista com status, tipo contrato, valor)
+- [ ] Dialog de Admissao (selecionar terapeuta, preencher contrato, banco)
+- [ ] Dialog de Demissao (data, motivo)
+- [ ] Historico salarial na ficha do colaborador
+- [ ] Remover campos de contrato/valor/banco da tela de Terapeutas
+- [ ] Adaptar tela de Payroll para exibir dados do Colaborador
+
+**Pronto quando:** RH admite/demite pela tela propria, terapeutas tem so dados profissionais, folha funciona end-to-end.
+
+---
+
+### 8.5 Testes finais
+- [ ] Teste de fluxo completo end-to-end
+
+### 8.6 Seed data
+- [ ] CommandLineRunner com dados de exemplo
+
+### 8.7 Treinamento
 - [ ] Videos curtos de cada fluxo
 - [ ] FAQ
 

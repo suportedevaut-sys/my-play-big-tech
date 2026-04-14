@@ -10,8 +10,6 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 
-import java.math.BigDecimal;
-
 import static org.assertj.core.api.Assertions.*;
 
 @DataJpaTest
@@ -28,7 +26,6 @@ class TerapeutaEntityTest {
         return Terapeuta.builder()
             .nome(nome)
             .cpf(cpf)
-            .valorPorSessao(new BigDecimal("150.00"))
             .build();
     }
 
@@ -39,8 +36,6 @@ class TerapeutaEntityTest {
 
         assertThat(salvo.getId()).isNotNull();
         assertThat(salvo.getNome()).isEqualTo("Ana Fisio");
-        assertThat(salvo.getTipoContrato()).isEqualTo(Terapeuta.TipoContrato.AUTONOMO);
-        assertThat(salvo.getDataPagamento()).isEqualTo(Terapeuta.DataPagamento.ULTIMO_DIA_UTIL);
         assertThat(salvo.isAtivo()).isTrue();
         assertThat(salvo.getCreatedAt()).isNotNull();
     }

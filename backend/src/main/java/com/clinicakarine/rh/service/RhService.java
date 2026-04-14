@@ -1,0 +1,173 @@
+package com.clinicakarine.rh.service;
+
+import com.clinicakarine.rh.dto.ColaboradorRequest;
+import com.clinicakarine.rh.dto.ColaboradorResponse;
+import com.clinicakarine.rh.dto.HistoricoSalarialResponse;
+import com.clinicakarine.rh.model.Colaborador;
+import com.clinicakarine.rh.model.DadosBancarios;
+import com.clinicakarine.rh.model.HistoricoSalarial;
+import com.clinicakarine.rh.repository.ColaboradorRepository;
+import com.clinicakarine.rh.repository.HistoricoSalarialRepository;
+import com.clinicakarine.terapeutas.model.Terapeuta;
+import com.clinicakarine.terapeutas.repository.TerapeutaRepository;
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class RhService {
+
+    private final ColaboradorRepository colaboradorRepository;
+    private final HistoricoSalarialRepository historicoRepository;
+    private final TerapeutaRepository terapeutaRepository;
+
+    @Transactional(readOnly = true)
+    public List<ColaboradorResponse> listar(boolean apenasAtivos) {
+        List<Colaborador> lista;
+        if (apenasAtivos) {
+            lista = colaboradorRepository.findByStatusInOrderByTerapeuta_Nome(
+                List.of(Colaborador.Status.ATIVO, Colaborador.Status.FERIAS)
+            );
+        } else {
+            lista = colaboradorRepository.findAll();
+        }
+        return lista.stream().map(ColaboradorResponse::fromEntity).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ColaboradorResponse buscar(Long id) {
+        return ColaboradorResponse.fromEntity(findOrThrow(id));
+    }
+
+    @Transactional
+    public ColaboradorResponse admitir(ColaboradorRequest req) {
+        if (colaboradorRepository.existsByTerapeutaId(req.getTerapeutaId())) {
+            throw new IllegalArgumentException("Terapeuta já possui vínculo de colaborador");
+        }
+
+        Terapeuta terapeuta = terapeutaRepository.findById(req.getTerapeutaId())
+            .orElseThrow(() -> new EntityNotFoundException("Terapeuta não encontrado"));
+
+        Colaborador colaborador = Colaborador.builder()
+            .terapeuta(terapeuta)
+            .tipoContrato(Colaborador.TipoContrato.valueOf(req.getTipoContrato()))
+            .valorPorSessao(req.getValorPorSessao())
+            .cargaHorariaSemanal(req.getCargaHorariaSemanal())
+            .dataAdmissao(req.getDataAdmissao())
+            .dataPagamento(req.getDataPagamento() != null
+                ? Colaborador.DataPagamento.valueOf(req.getDataPagamento())
+                : Colaborador.DataPagamento.ULTIMO_DIA_UTIL)
+            .status(Colaborador.Status.ATIVO)
+            .observacoes(req.getObservacoes())
+            .build();
+
+        if (req.getDadosBancarios() != null) {
+            DadosBancarios db = buildDadosBancarios(req.getDadosBancarios(), colaborador);
+            colaborador.setDadosBancarios(db);
+        }
+
+        return ColaboradorResponse.fromEntity(colaboradorRepository.save(colaborador));
+    }
+
+    @Transactional
+    public ColaboradorResponse atualizar(Long id, ColaboradorRequest req) {
+        Colaborador colaborador = findOrThrow(id);
+
+        // Detectar alteracao salarial
+        if (req.getValorPorSessao() != null
+                && colaborador.getValorPorSessao().compareTo(req.getValorPorSessao()) != 0) {
+            HistoricoSalarial historico = HistoricoSalarial.builder()
+                .colaborador(colaborador)
+                .valorAnterior(colaborador.getValorPorSessao())
+                .valorNovo(req.getValorPorSessao())
+                .motivo("Atualização de contrato")
+                .build();
+            historicoRepository.save(historico);
+            colaborador.setValorPorSessao(req.getValorPorSessao());
+        }
+
+        if (req.getTipoContrato() != null) {
+            colaborador.setTipoContrato(Colaborador.TipoContrato.valueOf(req.getTipoContrato()));
+        }
+        if (req.getCargaHorariaSemanal() != null) {
+            colaborador.setCargaHorariaSemanal(req.getCargaHorariaSemanal());
+        }
+        if (req.getDataPagamento() != null) {
+            colaborador.setDataPagamento(Colaborador.DataPagamento.valueOf(req.getDataPagamento()));
+        }
+        if (req.getObservacoes() != null) {
+            colaborador.setObservacoes(req.getObservacoes());
+        }
+
+        if (req.getDadosBancarios() != null) {
+            if (colaborador.getDadosBancarios() != null) {
+                updateDadosBancarios(colaborador.getDadosBancarios(), req.getDadosBancarios());
+            } else {
+                DadosBancarios db = buildDadosBancarios(req.getDadosBancarios(), colaborador);
+                colaborador.setDadosBancarios(db);
+            }
+        }
+
+        return ColaboradorResponse.fromEntity(colaboradorRepository.save(colaborador));
+    }
+
+    @Transactional
+    public ColaboradorResponse demitir(Long id, LocalDate dataDemissao) {
+        Colaborador colaborador = findOrThrow(id);
+        if (colaborador.getStatus() == Colaborador.Status.INATIVO) {
+            throw new IllegalStateException("Colaborador já está inativo");
+        }
+        colaborador.setDataDemissao(dataDemissao != null ? dataDemissao : LocalDate.now());
+        colaborador.setStatus(Colaborador.Status.INATIVO);
+        return ColaboradorResponse.fromEntity(colaboradorRepository.save(colaborador));
+    }
+
+    @Transactional
+    public ColaboradorResponse reativar(Long id) {
+        Colaborador colaborador = findOrThrow(id);
+        if (colaborador.getStatus() != Colaborador.Status.INATIVO) {
+            throw new IllegalStateException("Colaborador não está inativo");
+        }
+        colaborador.setDataDemissao(null);
+        colaborador.setStatus(Colaborador.Status.ATIVO);
+        return ColaboradorResponse.fromEntity(colaboradorRepository.save(colaborador));
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoricoSalarialResponse> historicoSalarial(Long colaboradorId) {
+        findOrThrow(colaboradorId);
+        return historicoRepository.findByColaboradorIdOrderByDataAlteracaoDesc(colaboradorId)
+            .stream().map(HistoricoSalarialResponse::fromEntity).toList();
+    }
+
+    private Colaborador findOrThrow(Long id) {
+        return colaboradorRepository.findById(id)
+            .orElseThrow(() -> new EntityNotFoundException("Colaborador não encontrado"));
+    }
+
+    private DadosBancarios buildDadosBancarios(ColaboradorRequest.DadosBancariosRequest req, Colaborador colaborador) {
+        return DadosBancarios.builder()
+            .colaborador(colaborador)
+            .banco(req.getBanco())
+            .agencia(req.getAgencia())
+            .conta(req.getConta())
+            .tipoConta(req.getTipoConta() != null
+                ? DadosBancarios.TipoConta.valueOf(req.getTipoConta())
+                : DadosBancarios.TipoConta.CORRENTE)
+            .pix(req.getPix())
+            .build();
+    }
+
+    private void updateDadosBancarios(DadosBancarios db, ColaboradorRequest.DadosBancariosRequest req) {
+        if (req.getBanco() != null) db.setBanco(req.getBanco());
+        if (req.getAgencia() != null) db.setAgencia(req.getAgencia());
+        if (req.getConta() != null) db.setConta(req.getConta());
+        if (req.getTipoConta() != null) db.setTipoConta(DadosBancarios.TipoConta.valueOf(req.getTipoConta()));
+        if (req.getPix() != null) db.setPix(req.getPix());
+    }
+}

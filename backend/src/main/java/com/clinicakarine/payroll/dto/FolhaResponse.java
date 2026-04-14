@@ -1,6 +1,7 @@
 package com.clinicakarine.payroll.dto;
 
 import com.clinicakarine.payroll.model.FolhaPagamento;
+import com.clinicakarine.rh.model.Colaborador;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -11,9 +12,11 @@ import java.time.LocalDateTime;
 public class FolhaResponse {
 
     private Long id;
+    private Long colaboradorId;
     private Long terapeutaId;
     private String terapeutaNome;
-    private String terapeutaPix;
+    private String tipoContrato;
+    private String pix;
     private String competencia;
     private int totalAtendimentos;
     private BigDecimal valorPorSessao;
@@ -27,11 +30,14 @@ public class FolhaResponse {
 
     public static FolhaResponse fromEntity(FolhaPagamento f) {
         FolhaResponse r = new FolhaResponse();
+        Colaborador c = f.getColaborador();
         r.setId(f.getId());
-        r.setTerapeutaId(f.getTerapeuta().getId());
-        r.setTerapeutaNome(f.getTerapeuta().getNome());
-        var db = f.getTerapeuta().getDadosBancarios();
-        r.setTerapeutaPix(db != null ? db.getPix() : null);
+        r.setColaboradorId(c.getId());
+        r.setTerapeutaId(c.getTerapeuta().getId());
+        r.setTerapeutaNome(c.getTerapeuta().getNome());
+        r.setTipoContrato(c.getTipoContrato().name());
+        var db = c.getDadosBancarios();
+        r.setPix(db != null ? db.getPix() : null);
         r.setCompetencia(f.getCompetencia());
         r.setTotalAtendimentos(f.getTotalAtendimentos());
         r.setValorPorSessao(f.getValorPorSessao());

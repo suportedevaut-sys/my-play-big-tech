@@ -18,9 +18,11 @@ import api from "@/lib/api/client";
 
 interface Folha {
   id: number;
+  colaboradorId: number;
   terapeutaId: number;
   terapeutaNome: string;
-  terapeutaPix: string | null;
+  tipoContrato: string;
+  pix: string | null;
   competencia: string;
   totalAtendimentos: number;
   valorPorSessao: number;
@@ -186,7 +188,7 @@ export default function PayrollPage() {
                 <TableRow key={f.id}>
                   <TableCell className="font-medium">{f.terapeutaNome}</TableCell>
                   <TableCell className="text-xs text-muted-foreground max-w-[120px] truncate">
-                    {f.terapeutaPix || "-"}
+                    {f.pix || "-"}
                   </TableCell>
                   <TableCell className="text-center">{f.totalAtendimentos}</TableCell>
                   <TableCell className="text-right text-sm">{formatCurrency(f.valorPorSessao)}</TableCell>
