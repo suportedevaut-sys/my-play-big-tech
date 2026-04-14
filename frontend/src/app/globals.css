@@ -4,109 +4,109 @@
 
 @layer base {
   :root {
-    /* Odoo-inspired palette — purple accent, clean whites */
-    --background: 0 0% 99%;
-    --foreground: 0 0% 10%;
+    /* Acqua Desenvolver — teal/blue medical palette */
+    --background: 210 20% 98%;
+    --foreground: 215 25% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card-foreground: 215 25% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 215 25% 10%;
 
-    /* Primary: Odoo purple */
-    --primary: 320 30% 38%;
+    /* Primary: Acqua Blue #126B93 → hsl(197, 78%, 32%) */
+    --primary: 197 78% 32%;
     --primary-foreground: 0 0% 99%;
 
-    --secondary: 320 10% 95%;
-    --secondary-foreground: 320 20% 30%;
+    --secondary: 180 15% 95%;
+    --secondary-foreground: 197 40% 25%;
 
-    --muted: 0 0% 95%;
-    --muted-foreground: 0 0% 40%;
+    --muted: 210 15% 95%;
+    --muted-foreground: 215 10% 45%;
 
-    --accent: 320 10% 95%;
-    --accent-foreground: 320 20% 30%;
+    --accent: 174 50% 94%;
+    --accent-foreground: 197 60% 25%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 99%;
 
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 320 30% 38%;
+    --border: 210 15% 91%;
+    --input: 210 15% 91%;
+    --ring: 197 78% 32%;
 
-    /* Chart colors */
-    --chart-1: 320 30% 38%;
+    /* Chart colors — medical teal palette */
+    --chart-1: 197 78% 32%;
     --chart-2: 160 40% 45%;
-    --chart-3: 250 40% 50%;
+    --chart-3: 174 60% 40%;
     --chart-4: 40 70% 55%;
-    --chart-5: 300 30% 45%;
+    --chart-5: 210 50% 50%;
 
-    --radius: 0.5rem;
+    --radius: 0.625rem;
 
-    /* Sidebar — dark like Odoo */
-    --sidebar-background: 320 20% 18%;
-    --sidebar-foreground: 0 0% 92%;
-    --sidebar-primary: 0 0% 99%;
-    --sidebar-primary-foreground: 320 20% 18%;
-    --sidebar-accent: 320 18% 25%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 320 15% 28%;
-    --sidebar-ring: 320 25% 40%;
+    /* Sidebar — dark teal */
+    --sidebar-background: 200 40% 13%;
+    --sidebar-foreground: 210 15% 92%;
+    --sidebar-primary: 174 60% 50%;
+    --sidebar-primary-foreground: 200 40% 13%;
+    --sidebar-accent: 200 35% 20%;
+    --sidebar-accent-foreground: 210 15% 95%;
+    --sidebar-border: 200 30% 22%;
+    --sidebar-ring: 197 60% 40%;
 
     /* Semantic colors */
-    --success: 145 50% 42%;
+    --success: 152 55% 42%;
     --success-foreground: 0 0% 99%;
     --warning: 40 80% 55%;
     --warning-foreground: 0 0% 15%;
-    --info: 210 60% 50%;
+    --info: 197 78% 32%;
     --info-foreground: 0 0% 99%;
   }
 
   .dark {
-    --background: 0 0% 8%;
-    --foreground: 0 0% 95%;
-    --card: 0 0% 12%;
-    --card-foreground: 0 0% 95%;
-    --popover: 0 0% 12%;
-    --popover-foreground: 0 0% 95%;
+    --background: 210 20% 7%;
+    --foreground: 210 15% 95%;
+    --card: 210 20% 10%;
+    --card-foreground: 210 15% 95%;
+    --popover: 210 20% 10%;
+    --popover-foreground: 210 15% 95%;
 
-    --primary: 320 30% 55%;
+    --primary: 174 60% 45%;
     --primary-foreground: 0 0% 99%;
 
-    --secondary: 320 15% 18%;
-    --secondary-foreground: 0 0% 90%;
+    --secondary: 200 20% 16%;
+    --secondary-foreground: 210 10% 90%;
 
-    --muted: 0 0% 18%;
-    --muted-foreground: 0 0% 60%;
+    --muted: 210 15% 16%;
+    --muted-foreground: 210 10% 60%;
 
-    --accent: 320 12% 20%;
-    --accent-foreground: 0 0% 95%;
+    --accent: 200 20% 18%;
+    --accent-foreground: 210 15% 95%;
 
     --destructive: 0 60% 55%;
     --destructive-foreground: 0 0% 99%;
 
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
-    --ring: 320 30% 55%;
+    --border: 210 15% 18%;
+    --input: 210 15% 18%;
+    --ring: 174 60% 45%;
 
-    --chart-1: 320 30% 55%;
+    --chart-1: 174 60% 45%;
     --chart-2: 160 35% 45%;
-    --chart-3: 250 35% 50%;
+    --chart-3: 197 50% 45%;
     --chart-4: 40 60% 50%;
-    --chart-5: 300 25% 45%;
+    --chart-5: 210 40% 50%;
 
-    --sidebar-background: 320 15% 10%;
-    --sidebar-foreground: 0 0% 92%;
-    --sidebar-primary: 320 30% 55%;
+    --sidebar-background: 200 35% 8%;
+    --sidebar-foreground: 210 15% 92%;
+    --sidebar-primary: 174 60% 45%;
     --sidebar-primary-foreground: 0 0% 99%;
-    --sidebar-accent: 320 12% 18%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 320 10% 20%;
-    --sidebar-ring: 320 20% 40%;
+    --sidebar-accent: 200 25% 15%;
+    --sidebar-accent-foreground: 210 15% 95%;
+    --sidebar-border: 200 20% 18%;
+    --sidebar-ring: 174 50% 40%;
 
-    --success: 145 45% 38%;
+    --success: 152 50% 38%;
     --success-foreground: 0 0% 99%;
     --warning: 40 70% 50%;
     --warning-foreground: 0 0% 12%;
-    --info: 210 50% 45%;
+    --info: 197 60% 45%;
     --info-foreground: 0 0% 99%;
   }
 
@@ -115,6 +115,11 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.02em;
   }
 }

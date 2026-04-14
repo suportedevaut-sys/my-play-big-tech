@@ -24,8 +24,14 @@ export default function AuthenticatedLayout({
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <div className="flex h-screen items-center justify-center bg-white">
+        <div className="flex flex-col items-center gap-3">
+          <div
+            className="h-8 w-8 animate-spin rounded-full border-[3px] border-t-transparent"
+            style={{ borderColor: "#126B93", borderTopColor: "transparent" }}
+          />
+          <p className="text-xs text-slate-400 tracking-wide">Carregando...</p>
+        </div>
       </div>
     );
   }
@@ -33,7 +39,7 @@ export default function AuthenticatedLayout({
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-slate-50/50">
       <AppSidebar
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
@@ -45,7 +51,7 @@ export default function AuthenticatedLayout({
         )}
       >
         <Navbar />
-        <main className="p-4 md:p-6">{children}</main>
+        <main className="p-5 md:p-7">{children}</main>
       </div>
     </div>
   );

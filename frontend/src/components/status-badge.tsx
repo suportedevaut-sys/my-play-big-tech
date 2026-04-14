@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 type StatusVariant = "success" | "danger" | "warning" | "info" | "neutral";
 
@@ -9,12 +9,12 @@ interface StatusConfig {
   variant: StatusVariant;
 }
 
-const VARIANT_MAP: Record<StatusVariant, "secondary" | "destructive" | "default" | "outline"> = {
-  success: "secondary",
-  danger: "destructive",
-  warning: "default",
-  info: "outline",
-  neutral: "secondary",
+const VARIANT_STYLES: Record<StatusVariant, string> = {
+  success: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
+  danger: "bg-red-50 text-red-600 border-red-200/60",
+  warning: "bg-amber-50 text-amber-700 border-amber-200/60",
+  info: "bg-sky-50 text-sky-700 border-sky-200/60",
+  neutral: "bg-slate-50 text-slate-500 border-slate-200/60",
 };
 
 // Status financeiro do paciente
@@ -111,15 +111,37 @@ export function StatusBadge({ type, status, className }: StatusBadgeProps) {
 
   if (!config) {
     return (
-      <Badge variant="outline" className={`text-[10px] ${className ?? ""}`}>
+      <span
+        className={cn(
+          "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium",
+          VARIANT_STYLES.neutral,
+          className
+        )}
+      >
         {status}
-      </Badge>
+      </span>
     );
   }
 
   return (
-    <Badge variant={VARIANT_MAP[config.variant]} className={`text-[10px] ${className ?? ""}`}>
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium",
+        VARIANT_STYLES[config.variant],
+        className
+      )}
+    >
+      <span
+        className={cn(
+          "mr-1.5 h-1.5 w-1.5 rounded-full",
+          config.variant === "success" && "bg-emerald-500",
+          config.variant === "danger" && "bg-red-500",
+          config.variant === "warning" && "bg-amber-500",
+          config.variant === "info" && "bg-sky-500",
+          config.variant === "neutral" && "bg-slate-400",
+        )}
+      />
       {config.label}
-    </Badge>
+    </span>
   );
 }

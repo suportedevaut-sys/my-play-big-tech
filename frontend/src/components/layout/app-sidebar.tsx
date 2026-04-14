@@ -19,9 +19,9 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  HeartPulse,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/auth-context";
 
 const menuGroups = [
@@ -76,68 +76,88 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
         collapsed ? "w-16" : "w-60"
       )}
     >
-      {/* Header */}
-      <div className="flex h-14 items-center gap-2 border-b border-sidebar-border px-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 font-bold">
-          K
+      {/* Header — Logo */}
+      <div className="flex h-14 items-center gap-3 border-b border-sidebar-border px-3">
+        <div
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+          style={{ background: "linear-gradient(135deg, #0e9aa7, #126B93)" }}
+        >
+          <HeartPulse className="h-4 w-4 text-white" />
         </div>
         {!collapsed && (
           <div className="overflow-hidden">
-            <p className="text-sm font-semibold truncate">Clinica Karine</p>
-            <p className="text-[10px] text-sidebar-foreground/60">Sistema de Gestao</p>
+            <p className="text-sm font-semibold truncate tracking-tight">Acqua</p>
+            <p className="text-[10px] text-sidebar-foreground/50 uppercase tracking-wider">
+              Desenvolver
+            </p>
           </div>
         )}
       </div>
 
       {/* Menu */}
-      <nav className="flex-1 overflow-y-auto py-2">
+      <nav className="flex-1 overflow-y-auto py-3 px-2">
         {menuGroups.map((group) => (
-          <div key={group.label} className="mb-2">
+          <div key={group.label} className="mb-3">
             {!collapsed && (
-              <p className="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-sidebar-foreground/40">
+              <p className="px-2 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/35">
                 {group.label}
               </p>
             )}
-            {collapsed && <Separator className="mx-2 my-1 bg-sidebar-border" />}
-            {group.items.map((item) => {
-              const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "mx-2 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
-                    isActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
-                  )}
-                  title={collapsed ? item.title : undefined}
-                >
-                  <item.icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.title}</span>}
-                </Link>
-              );
-            })}
+            {collapsed && <div className="mx-1 my-2 h-px bg-sidebar-border" />}
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-all duration-200",
+                      isActive
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-sm shadow-black/10"
+                        : "text-sidebar-foreground/60 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                    )}
+                    title={collapsed ? item.title : undefined}
+                  >
+                    <item.icon
+                      className={cn(
+                        "h-4 w-4 shrink-0 transition-colors",
+                        isActive ? "text-[#0e9aa7]" : "text-sidebar-foreground/40 group-hover:text-sidebar-foreground/70"
+                      )}
+                    />
+                    {!collapsed && <span className="truncate">{item.title}</span>}
+                    {isActive && !collapsed && (
+                      <div className="ml-auto h-1.5 w-1.5 rounded-full bg-[#0e9aa7]" />
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         ))}
       </nav>
 
-      {/* Footer */}
+      {/* Footer — User */}
       <div className="border-t border-sidebar-border p-2">
         {!collapsed && (
-          <div className="mb-2 flex items-center gap-2 rounded-md px-2 py-1.5">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-medium">
+          <div className="mb-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2">
+            <div
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+              style={{ background: "linear-gradient(135deg, #0e9aa7, #126B93)" }}
+            >
               {user?.nome?.charAt(0) || "U"}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium">{user?.nome || "Usuario"}</p>
-              <p className="text-[10px] text-sidebar-foreground/50">{user?.role || ""}</p>
+              <p className="text-[10px] text-sidebar-foreground/40 uppercase tracking-wider">
+                {user?.role || ""}
+              </p>
             </div>
           </div>
         )}
         <button
           onClick={logout}
-          className="mx-0.5 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-sidebar-foreground/50 transition-colors hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
           title={collapsed ? "Sair" : undefined}
         >
           <LogOut className="h-4 w-4 shrink-0" />
@@ -145,10 +165,10 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
         </button>
       </div>
 
-      {/* Toggle button */}
+      {/* Toggle */}
       <button
         onClick={onToggle}
-        className="absolute -right-3 top-[18px] flex h-6 w-6 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm hover:bg-accent"
+        className="absolute -right-3 top-[18px] flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-600"
       >
         {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
       </button>
