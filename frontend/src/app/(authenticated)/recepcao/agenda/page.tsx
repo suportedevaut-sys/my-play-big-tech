@@ -250,7 +250,7 @@ function AgendarConsultaDialog({
           <div className="space-y-1.5">
             <Label>Paciente *</Label>
             <SearchableSelect
-              options={pacientes?.map((p) => ({ value: String(p.id), label: p.nome, detail: p.cpf })) || []}
+              options={pacientes?.map((p) => ({ value: String(p.id), label: p.nome, detail: p.cpf?.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") })) || []}
               value={pacienteId}
               onValueChange={setPacienteId}
               placeholder="Selecione o paciente..."

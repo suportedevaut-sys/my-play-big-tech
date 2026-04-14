@@ -61,7 +61,7 @@ export function SearchableSelect({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  value={option.label}
+                  value={option.detail ? `${option.label} ${option.detail}` : option.label}
                   data-checked={value === option.value || undefined}
                   onSelect={() => {
                     onValueChange(option.value);

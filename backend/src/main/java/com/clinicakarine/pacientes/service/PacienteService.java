@@ -37,7 +37,9 @@ public class PacienteService {
     }
 
     public List<PacienteResponse> buscarPorNome(String nome) {
-        return pacienteRepository.findByNomeContainingIgnoreCaseWithPlanos(nome).stream()
+        String termoCpf = nome.replaceAll("[^\\d]", "");
+        String termo = termoCpf.isEmpty() ? nome : termoCpf;
+        return pacienteRepository.findByNomeOrCpfWithPlanos(termo).stream()
             .map(PacienteResponse::fromEntity)
             .toList();
     }

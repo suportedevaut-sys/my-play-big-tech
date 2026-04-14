@@ -76,7 +76,8 @@ export default function TerapeutasPage() {
   const filtrados = terapeutas?.filter((t) => {
     if (!busca) return true;
     const termo = busca.toLowerCase();
-    return t.nome.toLowerCase().includes(termo) || t.cpf.includes(termo);
+    const termoCpf = termo.replace(/\D/g, "");
+    return t.nome.toLowerCase().includes(termo) || (termoCpf && t.cpf.includes(termoCpf));
   });
 
   return (

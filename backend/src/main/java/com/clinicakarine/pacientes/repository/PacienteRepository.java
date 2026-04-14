@@ -25,4 +25,7 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long>, JpaSp
 
     @Query("SELECT DISTINCT p FROM Paciente p LEFT JOIN FETCH p.planos pp LEFT JOIN FETCH pp.planoSaude WHERE LOWER(p.nome) LIKE LOWER(CONCAT('%', :nome, '%'))")
     List<Paciente> findByNomeContainingIgnoreCaseWithPlanos(@Param("nome") String nome);
+
+    @Query("SELECT DISTINCT p FROM Paciente p LEFT JOIN FETCH p.planos pp LEFT JOIN FETCH pp.planoSaude WHERE LOWER(p.nome) LIKE LOWER(CONCAT('%', :termo, '%')) OR p.cpf LIKE CONCAT('%', :termo, '%')")
+    List<Paciente> findByNomeOrCpfWithPlanos(@Param("termo") String termo);
 }
