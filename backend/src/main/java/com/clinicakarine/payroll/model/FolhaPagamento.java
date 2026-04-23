@@ -52,6 +52,14 @@ public class FolhaPagamento {
 
     @Column(nullable = false, precision = 10, scale = 2)
     @Builder.Default
+    private BigDecimal descontoInss = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    @Builder.Default
+    private BigDecimal descontoIrrf = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    @Builder.Default
     private BigDecimal outrosDescontos = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 10, scale = 2)

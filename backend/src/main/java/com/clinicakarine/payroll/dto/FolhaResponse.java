@@ -15,12 +15,18 @@ public class FolhaResponse {
     private Long colaboradorId;
     private Long terapeutaId;
     private String terapeutaNome;
+    private String nome;
+    private String cargo;
+    private String setor;
     private String tipoContrato;
     private String pix;
     private String competencia;
     private int totalAtendimentos;
     private BigDecimal valorPorSessao;
+    private BigDecimal salarioFixo;
     private BigDecimal valorBruto;
+    private BigDecimal descontoInss;
+    private BigDecimal descontoIrrf;
     private BigDecimal totalAdiantamentos;
     private BigDecimal outrosDescontos;
     private BigDecimal valorLiquido;
@@ -33,15 +39,23 @@ public class FolhaResponse {
         Colaborador c = f.getColaborador();
         r.setId(f.getId());
         r.setColaboradorId(c.getId());
-        r.setTerapeutaId(c.getTerapeuta().getId());
-        r.setTerapeutaNome(c.getTerapeuta().getNome());
+        if (c.getTerapeuta() != null) {
+            r.setTerapeutaId(c.getTerapeuta().getId());
+            r.setTerapeutaNome(c.getTerapeuta().getNome());
+        }
+        r.setNome(c.getNome() != null ? c.getNome() : (c.getTerapeuta() != null ? c.getTerapeuta().getNome() : null));
+        r.setCargo(c.getCargo());
+        r.setSetor(c.getSetor() != null ? c.getSetor().name() : null);
         r.setTipoContrato(c.getTipoContrato().name());
         var db = c.getDadosBancarios();
         r.setPix(db != null ? db.getPix() : null);
         r.setCompetencia(f.getCompetencia());
         r.setTotalAtendimentos(f.getTotalAtendimentos());
         r.setValorPorSessao(f.getValorPorSessao());
+        r.setSalarioFixo(c.getSalarioFixo());
         r.setValorBruto(f.getValorBruto());
+        r.setDescontoInss(f.getDescontoInss());
+        r.setDescontoIrrf(f.getDescontoIrrf());
         r.setTotalAdiantamentos(f.getTotalAdiantamentos());
         r.setOutrosDescontos(f.getOutrosDescontos());
         r.setValorLiquido(f.getValorLiquido());

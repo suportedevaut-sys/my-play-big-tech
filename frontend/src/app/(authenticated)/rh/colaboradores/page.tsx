@@ -34,6 +34,15 @@ const TIPO_CONTRATO_LABEL: Record<string, string> = {
   AUTONOMO: "Autônomo",
 };
 
+const SETOR_LABEL: Record<string, string> = {
+  TERAPIA: "Terapia",
+  RECEPCAO: "Recepção",
+  ADMINISTRATIVO: "Administrativo",
+  FINANCEIRO: "Financeiro",
+  SERVICOS_GERAIS: "Serviços Gerais",
+  OUTROS: "Outros",
+};
+
 const DATA_PAGAMENTO_LABEL: Record<string, string> = {
   ULTIMO_DIA_UTIL: "Último dia útil",
   DIA_5: "Dia 5",
@@ -71,6 +80,8 @@ export default function ColaboradoresPage() {
   const [historicoColaboradorId, setHistoricoColaboradorId] = useState<number | null>(null);
   const [mostrarInativos, setMostrarInativos] = useState(false);
   const [busca, setBusca] = useState("");
+  const [tipoContratoFiltro, setTipoContratoFiltro] = useState<string>("TODOS");
+  const [setorFiltro, setSetorFiltro] = useState<string>("TODOS");
 
   const { data: colaboradores, isLoading } = useQuery({
     queryKey: ["colaboradores", mostrarInativos],
@@ -86,10 +97,16 @@ export default function ColaboradoresPage() {
     onError: () => toast.error("Erro ao reativar"),
   });
 
-  const filtrados = colaboradores?.filter((c) =>
-    c.terapeutaNome.toLowerCase().includes(busca.toLowerCase()) ||
-    c.terapeutaCpf.includes(busca.replace(/\D/g, ""))
-  );
+  const filtrados = colaboradores?.filter((c) => {
+    const nome = (c.nome ?? c.terapeutaNome ?? "").toLowerCase();
+    const cpf = (c.cpf ?? c.terapeutaCpf ?? "").replace(/\D/g, "");
+    const buscaMatch =
+      nome.includes(busca.toLowerCase()) ||
+      cpf.includes(busca.replace(/\D/g, ""));
+    const contratoMatch = tipoContratoFiltro === "TODOS" || c.tipoContrato === tipoContratoFiltro;
+    const setorMatch = setorFiltro === "TODOS" || c.setor === setorFiltro;
+    return buscaMatch && contratoMatch && setorMatch;
+  });
 
   const ativos = filtrados?.filter((c) => c.status === "ATIVO" || c.status === "FERIAS") || [];
   const inativos = filtrados?.filter((c) => c.status === "INATIVO" || c.status === "AFASTADO") || [];
@@ -108,6 +125,31 @@ export default function ColaboradoresPage() {
           />
         </div>
         <div className="flex items-center gap-2">
+          <Select value={tipoContratoFiltro} onValueChange={(v) => v && setTipoContratoFiltro(v)}>
+            <SelectTrigger className="h-9 w-[130px]">
+              <SelectValue placeholder="Contrato" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="TODOS">Todos contratos</SelectItem>
+              <SelectItem value="CLT">CLT</SelectItem>
+              <SelectItem value="PJ">PJ</SelectItem>
+              <SelectItem value="AUTONOMO">Autônomo</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={setorFiltro} onValueChange={(v) => v && setSetorFiltro(v)}>
+            <SelectTrigger className="h-9 w-[150px]">
+              <SelectValue placeholder="Setor" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="TODOS">Todos setores</SelectItem>
+              <SelectItem value="TERAPIA">Terapia</SelectItem>
+              <SelectItem value="RECEPCAO">Recepção</SelectItem>
+              <SelectItem value="ADMINISTRATIVO">Administrativo</SelectItem>
+              <SelectItem value="FINANCEIRO">Financeiro</SelectItem>
+              <SelectItem value="SERVICOS_GERAIS">Serviços Gerais</SelectItem>
+              <SelectItem value="OUTROS">Outros</SelectItem>
+            </SelectContent>
+          </Select>
           <Button
             variant="outline"
             size="sm"
@@ -130,8 +172,9 @@ export default function ColaboradoresPage() {
               <TableRow className="bg-muted/30">
                 <TableHead>Nome</TableHead>
                 <TableHead>CPF</TableHead>
+                <TableHead>Setor</TableHead>
                 <TableHead>Contrato</TableHead>
-                <TableHead>Valor/Sessão</TableHead>
+                <TableHead>Remuneração</TableHead>
                 <TableHead>Admissão</TableHead>
                 <TableHead>Pagamento</TableHead>
                 <TableHead>Status</TableHead>
@@ -142,23 +185,34 @@ export default function ColaboradoresPage() {
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    {Array.from({ length: 8 }).map((_, j) => (
+                    {Array.from({ length: 9 }).map((_, j) => (
                       <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>
                     ))}
                   </TableRow>
                 ))
               ) : !filtrados?.length ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                     Nenhum colaborador encontrado
                   </TableCell>
                 </TableRow>
               ) : (
-                [...ativos, ...inativos].map((c) => (
+                [...ativos, ...inativos].map((c) => {
+                  const nomeExibir = c.nome ?? c.terapeutaNome ?? "—";
+                  const cpfExibir = c.cpf ?? c.terapeutaCpf;
+                  const remuneracao = c.valorPorSessao != null
+                    ? `${formatMoney(c.valorPorSessao)}/sessão`
+                    : c.salarioFixo != null
+                      ? `${formatMoney(c.salarioFixo)} fixo`
+                      : "—";
+                  return (
                   <TableRow key={c.id} className={c.status === "INATIVO" ? "opacity-50" : ""}>
-                    <TableCell className="font-medium">{c.terapeutaNome}</TableCell>
+                    <TableCell className="font-medium">{nomeExibir}</TableCell>
                     <TableCell className="text-muted-foreground font-mono text-xs">
-                      {formatCpf(c.terapeutaCpf)}
+                      {cpfExibir ? formatCpf(cpfExibir) : "—"}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {c.setor ? SETOR_LABEL[c.setor] : "—"}
                     </TableCell>
                     <TableCell>
                       <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${
@@ -169,7 +223,7 @@ export default function ColaboradoresPage() {
                         {TIPO_CONTRATO_LABEL[c.tipoContrato]}
                       </span>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{formatMoney(c.valorPorSessao)}</TableCell>
+                    <TableCell className="font-mono text-xs">{remuneracao}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{formatDate(c.dataAdmissao)}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {DATA_PAGAMENTO_LABEL[c.dataPagamento]}
@@ -226,7 +280,8 @@ export default function ColaboradoresPage() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -441,7 +496,7 @@ function EditarDialog({ open, onOpenChange, colaborador }: { open: boolean; onOp
   if (colaborador && colaborador.id !== lastId) {
     setLastId(colaborador.id);
     setTipoContrato(colaborador.tipoContrato);
-    setValorPorSessao(colaborador.valorPorSessao);
+    setValorPorSessao(colaborador.valorPorSessao ?? 0);
     setDataPagamento(colaborador.dataPagamento);
     setTipoConta(colaborador.dadosBancarios?.tipoConta || "CORRENTE");
   }
@@ -482,7 +537,7 @@ function EditarDialog({ open, onOpenChange, colaborador }: { open: boolean; onOp
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Editar — {colaborador.terapeutaNome}</DialogTitle>
+          <DialogTitle>Editar — {colaborador.nome ?? colaborador.terapeutaNome ?? "Colaborador"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -600,7 +655,7 @@ function DemitirDialog({ open, onOpenChange, colaborador }: { open: boolean; onO
           <DialogTitle className="text-red-600">Demitir Colaborador</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          Confirma a demissao de <strong>{colaborador.terapeutaNome}</strong>?
+          Confirma a demissao de <strong>{colaborador.nome ?? colaborador.terapeutaNome}</strong>?
           O colaborador sera marcado como inativo e nao entrara mais no calculo da folha.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">

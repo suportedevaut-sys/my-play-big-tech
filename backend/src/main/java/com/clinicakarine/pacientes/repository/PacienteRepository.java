@@ -28,4 +28,7 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long>, JpaSp
 
     @Query("SELECT DISTINCT p FROM Paciente p LEFT JOIN FETCH p.planos pp LEFT JOIN FETCH pp.planoSaude WHERE LOWER(p.nome) LIKE LOWER(CONCAT('%', :termo, '%')) OR p.cpf LIKE CONCAT('%', :termo, '%')")
     List<Paciente> findByNomeOrCpfWithPlanos(@Param("termo") String termo);
+
+    @Query(value = "SELECT * FROM pacientes WHERE regexp_replace(COALESCE(telefone, ''), '[^0-9]', '', 'g') LIKE CONCAT('%', :digitos)", nativeQuery = true)
+    List<Paciente> findByTelefoneDigitos(@Param("digitos") String digitos);
 }

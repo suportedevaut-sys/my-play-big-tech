@@ -6,14 +6,21 @@ export interface DadosBancarios {
   pix: string | null;
 }
 
+export type Setor = "TERAPIA" | "RECEPCAO" | "ADMINISTRATIVO" | "FINANCEIRO" | "SERVICOS_GERAIS" | "OUTROS";
+
 export interface Colaborador {
   id: number;
-  terapeutaId: number;
-  terapeutaNome: string;
-  terapeutaCpf: string;
+  terapeutaId: number | null;
+  terapeutaNome: string | null;
+  terapeutaCpf: string | null;
   registroConselho: string | null;
+  nome: string | null;
+  cpf: string | null;
+  cargo: string | null;
+  setor: Setor | null;
   tipoContrato: "PJ" | "CLT" | "AUTONOMO";
-  valorPorSessao: number;
+  valorPorSessao: number | null;
+  salarioFixo: number | null;
   cargaHorariaSemanal: number | null;
   dataAdmissao: string;
   dataDemissao: string | null;
@@ -25,9 +32,14 @@ export interface Colaborador {
 }
 
 export interface ColaboradorRequest {
-  terapeutaId: number;
+  terapeutaId?: number | null;
+  nome?: string;
+  cpf?: string;
+  cargo?: string;
+  setor?: string;
   tipoContrato: string;
-  valorPorSessao: number;
+  valorPorSessao?: number;
+  salarioFixo?: number;
   cargaHorariaSemanal?: number;
   dataAdmissao: string;
   dataPagamento?: string;

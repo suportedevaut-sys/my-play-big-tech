@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,16 +54,35 @@ public class PayrollService {
         LocalDateTime fim = ym.atEndOfMonth().atTime(23, 59, 59);
 
         for (Colaborador c : colaboradores) {
-            Long terapeutaId = c.getTerapeuta().getId();
+            List<Atendimento> realizados = List.of();
+            BigDecimal bruto;
+            BigDecimal valorSessaoSnapshot = BigDecimal.ZERO;
 
-            List<Atendimento> realizados = atendimentoRepository
-                .findByTerapeutaIdAndStatusAndDataHoraBetween(
-                    terapeutaId, Atendimento.Status.REALIZADO, inicio, fim
-                );
+            if (c.getTerapeuta() != null && c.getValorPorSessao() != null) {
+                realizados = atendimentoRepository
+                    .findByTerapeutaIdAndStatusAndDataHoraBetween(
+                        c.getTerapeuta().getId(), Atendimento.Status.REALIZADO, inicio, fim
+                    );
+                valorSessaoSnapshot = c.getValorPorSessao();
+                bruto = valorSessaoSnapshot.multiply(BigDecimal.valueOf(realizados.size()));
+            } else if (c.getSalarioFixo() != null) {
+                bruto = c.getSalarioFixo();
+            } else {
+                bruto = BigDecimal.ZERO;
+            }
 
-            BigDecimal bruto = c.getValorPorSessao().multiply(BigDecimal.valueOf(realizados.size()));
             BigDecimal adiantamentos = adiantamentoRepository.sumByColaboradorAndCompetencia(c.getId(), competencia);
-            BigDecimal liquido = bruto.subtract(adiantamentos);
+
+            BigDecimal inss = BigDecimal.ZERO;
+            BigDecimal irrf = BigDecimal.ZERO;
+
+            if (c.getTipoContrato() == Colaborador.TipoContrato.CLT) {
+                inss = calcularInss(bruto);
+                irrf = calcularIrrf(bruto.subtract(inss));
+            }
+
+            BigDecimal totalDescontos = inss.add(irrf).add(adiantamentos);
+            BigDecimal liquido = bruto.subtract(totalDescontos);
             LocalDate dataPag = calcularDataPagamento(c.getDataPagamento(), ym);
 
             FolhaPagamento folha = folhaRepository.findByColaboradorIdAndCompetencia(c.getId(), competencia)
@@ -72,8 +92,10 @@ public class PayrollService {
                     .build());
 
             folha.setTotalAtendimentos(realizados.size());
-            folha.setValorPorSessao(c.getValorPorSessao());
+            folha.setValorPorSessao(valorSessaoSnapshot);
             folha.setValorBruto(bruto);
+            folha.setDescontoInss(inss);
+            folha.setDescontoIrrf(irrf);
             folha.setTotalAdiantamentos(adiantamentos);
             folha.setValorLiquido(liquido);
             folha.setDataPagamento(dataPag);
@@ -103,14 +125,17 @@ public class PayrollService {
             .orElse(null);
 
         if (catSalario != null) {
+            Colaborador c = f.getColaborador();
+            String nome = c.getNome() != null ? c.getNome()
+                : (c.getTerapeuta() != null ? c.getTerapeuta().getNome() : "Colaborador");
             Lancamento lancamento = Lancamento.builder()
                 .tipo(Lancamento.Tipo.SAIDA)
                 .categoria(catSalario)
-                .descricao("Pagamento " + f.getColaborador().getTerapeuta().getNome() + " — " + f.getCompetencia())
+                .descricao("Pagamento " + nome + " — " + f.getCompetencia())
                 .valor(f.getValorLiquido())
                 .dataVencimento(f.getDataPagamento())
                 .dataPagamento(LocalDate.now())
-                .terapeuta(f.getColaborador().getTerapeuta())
+                .terapeuta(c.getTerapeuta())
                 .status(Lancamento.Status.PAGO)
                 .build();
             lancamentoRepository.save(lancamento);
@@ -143,6 +168,75 @@ public class PayrollService {
             data = data.minusDays(1);
         }
         return data;
+    }
+
+    // --- Tabela INSS 2026 (progressiva) ---
+    private static final BigDecimal[] INSS_FAIXAS = {
+        new BigDecimal("1621.00"),
+        new BigDecimal("2902.84"),
+        new BigDecimal("4354.27"),
+        new BigDecimal("8475.55"),
+    };
+    private static final BigDecimal[] INSS_ALIQUOTAS = {
+        new BigDecimal("0.075"),
+        new BigDecimal("0.09"),
+        new BigDecimal("0.12"),
+        new BigDecimal("0.14"),
+    };
+
+    private BigDecimal calcularInss(BigDecimal bruto) {
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal anterior = BigDecimal.ZERO;
+
+        for (int i = 0; i < INSS_FAIXAS.length; i++) {
+            if (bruto.compareTo(anterior) <= 0) break;
+            BigDecimal teto = INSS_FAIXAS[i].min(bruto);
+            BigDecimal faixa = teto.subtract(anterior);
+            total = total.add(faixa.multiply(INSS_ALIQUOTAS[i]));
+            anterior = INSS_FAIXAS[i];
+        }
+
+        return total.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    // --- Tabela IRRF 2026 (com isenção até R$ 5.000) ---
+    private static final BigDecimal[] IRRF_FAIXAS = {
+        new BigDecimal("2259.20"),
+        new BigDecimal("2826.65"),
+        new BigDecimal("3751.05"),
+        new BigDecimal("4664.68"),
+    };
+    private static final BigDecimal[] IRRF_ALIQUOTAS = {
+        new BigDecimal("0.075"),
+        new BigDecimal("0.15"),
+        new BigDecimal("0.225"),
+        new BigDecimal("0.275"),
+    };
+    private static final BigDecimal[] IRRF_DEDUCAO = {
+        new BigDecimal("169.44"),
+        new BigDecimal("381.44"),
+        new BigDecimal("662.77"),
+        new BigDecimal("896.00"),
+    };
+    private static final BigDecimal IRRF_ISENCAO_2026 = new BigDecimal("5000.00");
+
+    private BigDecimal calcularIrrf(BigDecimal baseCalculo) {
+        // Isenção ampliada 2026: até R$ 5.000 isento
+        if (baseCalculo.compareTo(IRRF_ISENCAO_2026) <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        int faixa = -1;
+        for (int i = IRRF_FAIXAS.length - 1; i >= 0; i--) {
+            if (baseCalculo.compareTo(IRRF_FAIXAS[i]) > 0) {
+                faixa = i;
+                break;
+            }
+        }
+        if (faixa < 0) return BigDecimal.ZERO;
+
+        BigDecimal imposto = baseCalculo.multiply(IRRF_ALIQUOTAS[faixa]).subtract(IRRF_DEDUCAO[faixa]);
+        return imposto.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 
     private FolhaPagamento findOrThrow(Long id) {

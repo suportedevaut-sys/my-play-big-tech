@@ -411,11 +411,20 @@ function AtendimentoCard({
   onCobrar?: () => void;
   isParticular: boolean;
 }) {
-  const temAcao = onConfirmar || onRealizar || onCobrar;
+  const inadimplente = atendimento.statusFinanceiroPaciente === "INADIMPLENTE";
+  const temAcao = (onConfirmar || onRealizar || onCobrar) && !inadimplente;
 
   return (
-    <Card className="transition-shadow hover:shadow-md">
+    <Card className={`transition-shadow hover:shadow-md ${inadimplente ? "border-red-300 bg-red-50/30" : ""}`}>
       <CardContent className="p-4 space-y-3">
+        {/* Alerta inadimplente */}
+        {inadimplente && (
+          <div className="flex items-center gap-2 rounded-md bg-red-100 border border-red-200 px-3 py-2">
+            <AlertTriangle className="h-4 w-4 text-red-600 shrink-0" />
+            <p className="text-xs font-semibold text-red-700">BLOQUEADO — Pagamento pendente</p>
+          </div>
+        )}
+
         {/* Header do card */}
         <div className="flex items-start justify-between">
           <div className="space-y-0.5">
@@ -454,6 +463,9 @@ function AtendimentoCard({
         </div>
 
         {/* Acoes */}
+        {inadimplente && (onConfirmar || onRealizar) && (
+          <p className="text-[11px] text-red-600 font-medium">Regularize o financeiro para liberar</p>
+        )}
         {temAcao && (
           <div className="flex gap-2 pt-1">
             {onConfirmar && (

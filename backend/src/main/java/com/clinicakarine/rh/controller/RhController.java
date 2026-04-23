@@ -24,8 +24,9 @@ public class RhController {
 
     @GetMapping
     public List<ColaboradorResponse> listar(
-            @RequestParam(defaultValue = "true") boolean apenasAtivos) {
-        return rhService.listar(apenasAtivos);
+            @RequestParam(defaultValue = "true") boolean apenasAtivos,
+            @RequestParam(required = false) String setor) {
+        return rhService.listar(apenasAtivos, setor);
     }
 
     @GetMapping("/{id}")

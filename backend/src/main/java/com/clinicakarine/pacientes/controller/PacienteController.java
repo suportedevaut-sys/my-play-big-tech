@@ -45,6 +45,12 @@ public class PacienteController {
         return pacienteService.atualizar(id, req);
     }
 
+    @GetMapping("/por-telefone/{telefone}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO', 'BOT')")
+    public List<PacienteResponse> buscarPorTelefone(@PathVariable String telefone) {
+        return pacienteService.buscarPorTelefone(telefone);
+    }
+
     @GetMapping("/{id}/validar")
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO')")
     public ValidacaoResponse validar(@PathVariable Long id) {

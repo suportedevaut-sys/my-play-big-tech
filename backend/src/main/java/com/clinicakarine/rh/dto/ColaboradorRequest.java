@@ -10,15 +10,24 @@ import java.time.LocalDate;
 @Data
 public class ColaboradorRequest {
 
-    @NotNull(message = "Terapeuta é obrigatório")
     private Long terapeutaId;
+
+    private String nome;
+
+    private String cpf;
+
+    private String cargo;
+
+    private String setor;
 
     @NotNull(message = "Tipo de contrato é obrigatório")
     private String tipoContrato;
 
-    @NotNull(message = "Valor por sessão é obrigatório")
     @Positive(message = "Valor deve ser positivo")
     private BigDecimal valorPorSessao;
+
+    @Positive(message = "Salario deve ser positivo")
+    private BigDecimal salarioFixo;
 
     private Integer cargaHorariaSemanal;
 

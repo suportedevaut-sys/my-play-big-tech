@@ -1,0 +1,45 @@
+import axios from 'axios';
+
+const client = axios.create({
+  baseURL: process.env.CHATWOOT_URL,
+  headers: { api_access_token: process.env.CHATWOOT_TOKEN },
+  timeout: 15000,
+});
+
+const accountId = process.env.CHATWOOT_ACCOUNT_ID;
+
+export async function sendMessage(conversationId, content) {
+  const { data } = await client.post(
+    `/api/v1/accounts/${accountId}/conversations/${conversationId}/messages`,
+    { content, message_type: 'outgoing' }
+  );
+  return data;
+}
+
+export async function handoff(conversationId) {
+  await client.post(
+    `/api/v1/accounts/${accountId}/conversations/${conversationId}/toggle_status`,
+    { status: 'open' }
+  );
+}
+
+export async function assignTeam(conversationId, teamName) {
+  const { data: teams } = await client.get(
+    `/api/v1/accounts/${accountId}/teams`
+  );
+  const team = teams.find(t => t.name.toLowerCase() === teamName.toLowerCase());
+  if (!team) return;
+  await client.post(
+    `/api/v1/accounts/${accountId}/conversations/${conversationId}/assignments`,
+    { team_id: team.id }
+  );
+  await handoff(conversationId);
+}
+
+export async function downloadAttachment(url) {
+  const { data } = await axios.get(url, {
+    responseType: 'arraybuffer',
+    timeout: 30000,
+  });
+  return Buffer.from(data).toString('base64');
+}

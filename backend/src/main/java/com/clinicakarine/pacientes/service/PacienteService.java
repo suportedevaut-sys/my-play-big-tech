@@ -36,6 +36,22 @@ public class PacienteService {
         return PacienteResponse.fromEntity(paciente);
     }
 
+    public List<PacienteResponse> buscarPorTelefone(String telefone) {
+        String digitos = telefone.replaceAll("[^\\d]", "");
+        if (digitos.length() > 11 && digitos.startsWith("55")) {
+            digitos = digitos.substring(2);
+        }
+        if (digitos.isEmpty()) {
+            return List.of();
+        }
+        return pacienteRepository.findByTelefoneDigitos(digitos).stream()
+            .map(p -> {
+                Paciente comPlanos = pacienteRepository.findByIdWithPlanos(p.getId()).orElse(p);
+                return PacienteResponse.fromEntity(comPlanos);
+            })
+            .toList();
+    }
+
     public List<PacienteResponse> buscarPorNome(String nome) {
         String termoCpf = nome.replaceAll("[^\\d]", "");
         String termo = termoCpf.isEmpty() ? nome : termoCpf;

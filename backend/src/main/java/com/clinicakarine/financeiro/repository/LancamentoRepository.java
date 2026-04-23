@@ -33,4 +33,8 @@ public interface LancamentoRepository extends JpaRepository<Lancamento, Long>, J
            "WHERE l.paciente IS NOT NULL AND l.status = 'ATRASADO' " +
            "AND l.dataVencimento <= :limite")
     List<Long> findPacienteIdsComLancamentoAtrasadoAntesDe(@Param("limite") LocalDate limite);
+
+    @Query("SELECT COUNT(l) > 0 FROM Lancamento l " +
+           "WHERE l.paciente.id = :pacienteId AND l.status = 'ATRASADO'")
+    boolean existsAtrasadoByPacienteId(@Param("pacienteId") Long pacienteId);
 }

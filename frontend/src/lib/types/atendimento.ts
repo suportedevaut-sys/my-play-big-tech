@@ -9,6 +9,7 @@ export interface Atendimento {
   procedimentoDescricao: string | null;
   dataHora: string;
   status: "AGENDADO" | "CONFIRMADO" | "REALIZADO" | "CANCELADO" | "BLOQUEADO";
+  statusFinanceiroPaciente: "EM_DIA" | "INADIMPLENTE";
   observacoes: string | null;
   createdAt: string;
 }

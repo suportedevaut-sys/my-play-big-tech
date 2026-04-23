@@ -49,10 +49,12 @@ function GerarLoteDialog({
   open,
   onOpenChange,
   planos,
+  onLoteGerado,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   planos: { id: number; nome: string }[];
+  onLoteGerado?: (planoId: string) => void;
 }) {
   const queryClient = useQueryClient();
   const [planoId, setPlanoId] = useState("");
@@ -64,6 +66,7 @@ function GerarLoteDialog({
       queryClient.invalidateQueries({ queryKey: ["guias-pendentes"] });
       queryClient.invalidateQueries({ queryKey: ["lotes"] });
       queryClient.invalidateQueries({ queryKey: ["faturamentos"] });
+      onLoteGerado?.(planoId);
       onOpenChange(false);
       setPlanoId("");
       setCompetencia("");
@@ -208,6 +211,7 @@ export default function FaturamentoPage() {
   const [retornoFaturamento, setRetornoFaturamento] = useState<FaturamentoPlano | null>(null);
   const [retornoOpen, setRetornoOpen] = useState(false);
   const [planoSelecionado, setPlanoSelecionado] = useState<string>("");
+  const [tabAtiva, setTabAtiva] = useState("guias");
 
   const { data: planos } = useQuery({
     queryKey: ["planos"],
@@ -285,7 +289,7 @@ export default function FaturamentoPage() {
         </Select>
       </div>
 
-      <Tabs defaultValue="guias">
+      <Tabs value={tabAtiva} onValueChange={setTabAtiva}>
         <TabsList>
           <TabsTrigger value="guias" className="gap-1.5">
             <FileText className="h-3.5 w-3.5" />
@@ -483,6 +487,10 @@ export default function FaturamentoPage() {
         open={gerarLoteOpen}
         onOpenChange={setGerarLoteOpen}
         planos={planosAtivos}
+        onLoteGerado={(pid) => {
+          setPlanoSelecionado(pid);
+          setTabAtiva("lotes");
+        }}
       />
       <RetornoDialog
         faturamento={retornoFaturamento}

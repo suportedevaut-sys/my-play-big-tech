@@ -83,7 +83,32 @@ public class FinanceiroService {
         Lancamento l = findOrThrow(id);
         l.setStatus(Lancamento.Status.PAGO);
         l.setDataPagamento(LocalDate.now());
-        return LancamentoResponse.fromEntity(lancamentoRepository.save(l));
+        LancamentoResponse response = LancamentoResponse.fromEntity(lancamentoRepository.save(l));
+
+        // Recalcular status financeiro do paciente
+        if (l.getPaciente() != null) {
+            recalcularStatusPaciente(l.getPaciente().getId());
+        }
+
+        return response;
+    }
+
+    @Transactional
+    public void recalcularStatusPaciente(Long pacienteId) {
+        Paciente paciente = pacienteRepository.findById(pacienteId).orElse(null);
+        if (paciente == null) return;
+
+        boolean temAtrasado = lancamentoRepository.existsAtrasadoByPacienteId(pacienteId);
+
+        if (temAtrasado && paciente.getStatusFinanceiro() != Paciente.StatusFinanceiro.INADIMPLENTE) {
+            paciente.setStatusFinanceiro(Paciente.StatusFinanceiro.INADIMPLENTE);
+            pacienteRepository.save(paciente);
+            log.info("Paciente {} marcado como INADIMPLENTE", paciente.getNome());
+        } else if (!temAtrasado && paciente.getStatusFinanceiro() == Paciente.StatusFinanceiro.INADIMPLENTE) {
+            paciente.setStatusFinanceiro(Paciente.StatusFinanceiro.EM_DIA);
+            pacienteRepository.save(paciente);
+            log.info("Paciente {} voltou para EM_DIA apos pagamento", paciente.getNome());
+        }
     }
 
     public DashboardResponse dashboard(int mes, int ano) {

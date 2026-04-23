@@ -18,6 +18,7 @@ public class AtendimentoResponse {
     private String procedimentoDescricao;
     private LocalDateTime dataHora;
     private String status;
+    private String statusFinanceiroPaciente;
     private String observacoes;
     private LocalDateTime createdAt;
 
@@ -33,6 +34,7 @@ public class AtendimentoResponse {
         r.setProcedimentoDescricao(a.getProcedimento() != null ? a.getProcedimento().getDescricao() : null);
         r.setDataHora(a.getDataHora());
         r.setStatus(a.getStatus().name());
+        r.setStatusFinanceiroPaciente(a.getPaciente().getStatusFinanceiro().name());
         r.setObservacoes(a.getObservacoes());
         r.setCreatedAt(a.getCreatedAt());
         return r;

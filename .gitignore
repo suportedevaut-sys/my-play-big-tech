@@ -46,3 +46,6 @@ backend/target/
 htmlcov/
 .coverage
 .coverage.*
+.env.bak*
+.claude/
+docker-compose.prod.yml.bak*

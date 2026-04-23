@@ -4,6 +4,7 @@ import com.clinicakarine.atendimentos.dto.AtendimentoRequest;
 import com.clinicakarine.atendimentos.dto.AtendimentoResponse;
 import com.clinicakarine.atendimentos.dto.PagamentoParticularRequest;
 import com.clinicakarine.atendimentos.dto.ResumoAgendaDia;
+import com.clinicakarine.atendimentos.dto.SlotDisponivel;
 import com.clinicakarine.atendimentos.service.AtendimentoService;
 import com.clinicakarine.core.model.User;
 import jakarta.validation.Valid;
@@ -53,13 +54,33 @@ public class AtendimentoController {
         return atendimentoService.resumoMes(mes, ano);
     }
 
+    @GetMapping("/disponibilidade")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO', 'BOT')")
+    public List<SlotDisponivel> disponibilidade(
+            @RequestParam Long terapeutaId,
+            @RequestParam String data) {
+        return atendimentoService.disponibilidade(terapeutaId, LocalDate.parse(data));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO', 'BOT')")
     public AtendimentoResponse criar(
             @Valid @RequestBody AtendimentoRequest req,
             @AuthenticationPrincipal User currentUser) {
         return atendimentoService.criar(req, currentUser);
+    }
+
+    @PutMapping("/{id}/cancelar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO', 'BOT')")
+    public AtendimentoResponse cancelar(@PathVariable Long id) {
+        return atendimentoService.cancelar(id);
+    }
+
+    @GetMapping("/paciente/{pacienteId}/futuros")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCAO', 'TERAPEUTA', 'BOT')")
+    public List<AtendimentoResponse> futurosDoPaciente(@PathVariable Long pacienteId) {
+        return atendimentoService.futurosDoPaciente(pacienteId);
     }
 
     @PutMapping("/{id}/confirmar")

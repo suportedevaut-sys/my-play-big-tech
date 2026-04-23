@@ -27,4 +27,8 @@ public interface AtendimentoRepository extends JpaRepository<Atendimento, Long>,
         @Param("inicio") LocalDateTime inicio,
         @Param("fim") LocalDateTime fim
     );
+
+    @Query("SELECT a FROM Atendimento a WHERE a.paciente.id = :pacienteId AND a.dataHora >= :apartirDe " +
+           "AND a.status <> com.clinicakarine.atendimentos.model.Atendimento.Status.CANCELADO ORDER BY a.dataHora")
+    List<Atendimento> findFuturosByPaciente(@Param("pacienteId") Long pacienteId, @Param("apartirDe") LocalDateTime apartirDe);
 }

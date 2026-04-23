@@ -27,21 +27,38 @@ public class Colaborador {
         ATIVO, INATIVO, FERIAS, AFASTADO
     }
 
+    public enum Setor {
+        TERAPIA, RECEPCAO, ADMINISTRATIVO, FINANCEIRO, SERVICOS_GERAIS, OUTROS
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "terapeuta_id", nullable = false, unique = true)
+    @JoinColumn(name = "terapeuta_id", unique = true)
     private Terapeuta terapeuta;
+
+    private String nome;
+
+    private String cpf;
+
+    private String cargo;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private Setor setor = Setor.TERAPIA;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
     private TipoContrato tipoContrato = TipoContrato.AUTONOMO;
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    @Column(precision = 10, scale = 2)
     private BigDecimal valorPorSessao;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal salarioFixo;
 
     private Integer cargaHorariaSemanal;
 

@@ -19,13 +19,13 @@ public class TerapeutaController {
     private final TerapeutaService terapeutaService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO', 'BOT')")
     public List<TerapeutaResponse> listar() {
         return terapeutaService.listarTodos();
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FINANCEIRO', 'RECEPCAO', 'BOT')")
     public TerapeutaResponse buscar(@PathVariable Long id) {
         return terapeutaService.buscarPorId(id);
     }

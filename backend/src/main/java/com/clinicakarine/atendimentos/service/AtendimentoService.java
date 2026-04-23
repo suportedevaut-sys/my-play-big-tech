@@ -4,6 +4,7 @@ import com.clinicakarine.atendimentos.dto.AtendimentoRequest;
 import com.clinicakarine.atendimentos.dto.AtendimentoResponse;
 import com.clinicakarine.atendimentos.dto.PagamentoParticularRequest;
 import com.clinicakarine.atendimentos.dto.ResumoAgendaDia;
+import com.clinicakarine.atendimentos.dto.SlotDisponivel;
 import com.clinicakarine.atendimentos.model.Atendimento;
 import com.clinicakarine.atendimentos.repository.AtendimentoRepository;
 import com.clinicakarine.core.model.User;
@@ -126,9 +127,64 @@ public class AtendimentoService {
         return AtendimentoResponse.fromEntity(atendimentoRepository.save(atendimento));
     }
 
+    @Transactional(readOnly = true)
+    public List<SlotDisponivel> disponibilidade(Long terapeutaId, LocalDate data) {
+        if (!terapeutaRepository.existsById(terapeutaId)) {
+            throw new EntityNotFoundException("Terapeuta não encontrado");
+        }
+        LocalDateTime inicio = data.atStartOfDay();
+        LocalDateTime fim = data.atTime(LocalTime.MAX);
+        List<Atendimento> ocupados = atendimentoRepository
+            .findByTerapeutaIdAndDataHoraBetween(terapeutaId, inicio, fim).stream()
+            .filter(a -> a.getStatus() != Atendimento.Status.CANCELADO)
+            .toList();
+
+        List<SlotDisponivel> slots = new ArrayList<>();
+        for (int hora = 8; hora < 18; hora++) {
+            LocalDateTime slot = data.atTime(hora, 0);
+            boolean conflita = ocupados.stream().anyMatch(a -> a.getDataHora().equals(slot));
+            if (!conflita && (data.isAfter(LocalDate.now()) || slot.isAfter(LocalDateTime.now()))) {
+                slots.add(new SlotDisponivel(slot, String.format("%02d:00", hora)));
+            }
+        }
+        return slots;
+    }
+
+    @Transactional
+    public AtendimentoResponse cancelar(Long id) {
+        Atendimento a = findOrThrow(id);
+        if (a.getStatus() == Atendimento.Status.CANCELADO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Atendimento já está cancelado");
+        }
+        if (a.getStatus() == Atendimento.Status.REALIZADO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Atendimento já realizado não pode ser cancelado");
+        }
+        long horasAteAtendimento = java.time.Duration.between(LocalDateTime.now(), a.getDataHora()).toHours();
+        if (horasAteAtendimento < 4) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Cancelamento exige no mínimo 4h de antecedência. Procure a recepção.");
+        }
+        a.setStatus(Atendimento.Status.CANCELADO);
+        return AtendimentoResponse.fromEntity(atendimentoRepository.save(a));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AtendimentoResponse> futurosDoPaciente(Long pacienteId) {
+        if (!pacienteRepository.existsById(pacienteId)) {
+            throw new EntityNotFoundException("Paciente não encontrado");
+        }
+        return atendimentoRepository.findFuturosByPaciente(pacienteId, LocalDateTime.now()).stream()
+            .map(AtendimentoResponse::fromEntity)
+            .toList();
+    }
+
     @Transactional
     public AtendimentoResponse confirmar(Long id) {
         Atendimento a = findOrThrow(id);
+        if (a.getPaciente().isInadimplente()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Paciente INADIMPLENTE — regularize o financeiro antes de confirmar");
+        }
         a.setStatus(Atendimento.Status.CONFIRMADO);
         return AtendimentoResponse.fromEntity(atendimentoRepository.save(a));
     }

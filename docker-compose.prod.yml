@@ -1,0 +1,91 @@
+services:
+  db:
+    image: postgres:16-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: clinica_karine
+      POSTGRES_USER: clinica
+      POSTGRES_PASSWORD: clinica_prod_2026_s3cur3
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinica"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: clinica_karine
+      POSTGRES_USER: clinica
+      POSTGRES_PASSWORD: clinica_prod_2026_s3cur3
+      JWT_SECRET: pr0d-jwt-s3cr3t-cl1n1ca-kar1n3-2026-x9k2m
+      CORS_ALLOWED_ORIGINS: https://clinica.logoschat.com.br
+      BOT_API_KEY: ${BOT_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: https://clinica.logoschat.com.br/api
+    ports:
+      - "3002:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: https://clinica.logoschat.com.br/api
+      NODE_ENV: production
+
+  bot:
+    build:
+      context: ./bot
+    restart: unless-stopped
+    environment:
+      PORT: 3100
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_API_KEY_FLOW: ${OPENAI_API_KEY_FLOW}
+      OPENAI_API_KEY_INFO: ${OPENAI_API_KEY_INFO}
+      OPENAI_API_KEY_SPECIAL: ${OPENAI_API_KEY_SPECIAL}
+      OPENAI_MODEL: gpt-4o-mini
+      CHATWOOT_URL: https://logoschat.com.br
+      CHATWOOT_TOKEN: ${CHATWOOT_TOKEN}
+      CHATWOOT_ACCOUNT_ID: 1
+      CHATWOOT_INBOX_ID: 6
+      ERP_URL: http://backend:8000
+      ERP_BOT_KEY: ${BOT_API_KEY}
+      CLINICA_NOME: Clinica Acqua Desenvolver
+      CLINICA_HORARIO: segunda a sexta das 7h as 21h, sabado das 7h as 13h
+    networks:
+      - default
+      - logoschat_default
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+
+networks:
+  default: {}
+  logoschat_default:
+    external: true
