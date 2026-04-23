@@ -72,10 +72,13 @@ services:
       CHATWOOT_TOKEN: ${CHATWOOT_TOKEN}
       CHATWOOT_ACCOUNT_ID: 1
       CHATWOOT_INBOX_ID: 6
+      CHATWOOT_SOFIA_USER_ID: ${CHATWOOT_SOFIA_USER_ID}
       ERP_URL: http://backend:8000
       ERP_BOT_KEY: ${BOT_API_KEY}
       CLINICA_NOME: Clinica Acqua Desenvolver
       CLINICA_HORARIO: segunda a sexta das 7h as 21h, sabado das 7h as 13h
+      TWENTY_URL: ${TWENTY_URL}
+      TWENTY_API_KEY: ${TWENTY_API_KEY}
     networks:
       - default
       - logoschat_default

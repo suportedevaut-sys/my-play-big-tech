@@ -4,12 +4,14 @@ import * as ai from './ai.js';
 import * as conversa from './conversation.js';
 import { sendMessage, handoff, assignTeam, downloadAttachment } from './chatwoot.js';
 import { transcreverBase64 } from './transcribe.js';
+import { registrarNovoLead } from './twenty.js';
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 
 const PALAVRAS_HUMANO = ['atendente', 'humano', 'pessoa', 'recepcao', 'recepcionista', 'falar com alguem'];
 const INBOX_ID = Number(process.env.CHATWOOT_INBOX_ID || '0');
+const SOFIA_USER_ID = Number(process.env.CHATWOOT_SOFIA_USER_ID || '0');
 
 function log(obj) {
   console.log(JSON.stringify({ ts: new Date().toISOString(), ...obj }));
@@ -38,9 +40,24 @@ app.post('/webhook/chatwoot', async (req, res) => {
     }
 
     if (body.event !== 'message_created') return;
-    if (body.message_type !== 'incoming') return;
     if (body.private) return;
     if (INBOX_ID && body.inbox?.id !== INBOX_ID) return;
+
+    if (body.message_type === 'outgoing') {
+      const senderId = body.sender?.id;
+      const senderType = body.sender?.type;
+      const convId = body.conversation?.id;
+      if (convId && senderType === 'user' && senderId !== SOFIA_USER_ID) {
+        conversa.pausar(String(convId));
+        log({ tipo: 'pausado_por_humano', conversationId: convId, senderId });
+      }
+      return;
+    }
+
+    if (body.message_type !== 'incoming') return;
+
+    const sourceId = body.conversation?.meta?.sender?.identifier || '';
+    if (sourceId.endsWith('@g.us')) return;
 
     const conversationId = body.conversation?.id;
     if (!conversationId) return;
@@ -90,6 +107,13 @@ app.post('/webhook/chatwoot', async (req, res) => {
         await handoff(conversationId);
         log({ tipo: 'handoff', conversationId, texto });
         return;
+      }
+
+      if (estado.mensagens.length === 0 && phoneNumber) {
+        const nome = body.sender?.name || '';
+        registrarNovoLead(nome, phoneNumber)
+          .then(r => r && log({ tipo: 'crm_lead', conversationId, pessoaId: r.pessoa?.id, oportunidadeId: r.oportunidade?.id }))
+          .catch(err => log({ tipo: 'crm_erro', conversationId, erro: err.message }));
       }
 
       const historico = [
