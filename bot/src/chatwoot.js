@@ -16,10 +16,25 @@ export async function sendMessage(conversationId, content) {
   return data;
 }
 
+export async function postPrivateNote(conversationId, content) {
+  const { data } = await client.post(
+    `/api/v1/accounts/${accountId}/conversations/${conversationId}/messages`,
+    { content, message_type: 'outgoing', private: true }
+  );
+  return data;
+}
+
 export async function handoff(conversationId) {
   await client.post(
     `/api/v1/accounts/${accountId}/conversations/${conversationId}/toggle_status`,
     { status: 'open' }
+  );
+}
+
+export async function resolverConversa(conversationId) {
+  await client.post(
+    `/api/v1/accounts/${accountId}/conversations/${conversationId}/toggle_status`,
+    { status: 'resolved' }
   );
 }
 

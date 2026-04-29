@@ -16,7 +16,11 @@ function gc() {
 
 export function get(numero) {
   gc();
-  return store.get(numero) || { mensagens: [], pausado: false, atualizadoEm: Date.now() };
+  return store.get(numero) || { mensagens: [], pausado: false, atualizadoEm: Date.now(), ultimaMsgCliente: null, avisoEnviado: false, aguardandoAtendente: false, contadorAvisoEspera: 0 };
+}
+
+export function entries() {
+  return store.entries();
 }
 
 export function set(numero, estado) {

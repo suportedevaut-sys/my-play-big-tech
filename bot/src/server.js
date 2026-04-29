@@ -2,9 +2,26 @@ import 'dotenv/config';
 import express from 'express';
 import * as ai from './ai.js';
 import * as conversa from './conversation.js';
-import { sendMessage, handoff, assignTeam, downloadAttachment } from './chatwoot.js';
+import { sendMessage, handoff, assignTeam, downloadAttachment, resolverConversa, postPrivateNote } from './chatwoot.js';
 import { transcreverBase64 } from './transcribe.js';
 import { registrarNovoLead } from './twenty.js';
+
+const INATIVIDADE_AVISO_MS = Number(process.env.INATIVIDADE_AVISO_MS || 2 * 60 * 1000);
+const INATIVIDADE_FECHA_MS = Number(process.env.INATIVIDADE_FECHA_MS || 3 * 60 * 1000);
+const MSG_AVISO_INATIVIDADE = 'Notei que você ficou um tempinho sem responder. Vou encerrar nosso atendimento por aqui — se precisar, é só me chamar de novo que eu atendo na hora 💙';
+const MSG_AGUARDANDO_ATENDENTE = 'Já recebi sua mensagem 💙 Por favor, aguarde só um instante que a recepção vai te atender em seguida.';
+
+function msgAguardando(equipe) {
+  const nomes = {
+    "Tayna": "a Tayna",
+    "Mara Nexus": "a Mara",
+    "Recepção": "a recepção",
+    "Atendimento": "o atendimento",
+  };
+  const quem = nomes[equipe] || "nossa equipe";
+  return "Já recebi sua mensagem 💙 Por favor, aguarde só um instante que " + quem + " vai te atender em seguida.";
+}
+const MAX_AVISOS_ESPERA = 3;
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
@@ -48,7 +65,12 @@ app.post('/webhook/chatwoot', async (req, res) => {
       const senderType = body.sender?.type;
       const convId = body.conversation?.id;
       if (convId && senderType === 'user' && senderId !== SOFIA_USER_ID) {
-        conversa.pausar(String(convId));
+        const key = String(convId);
+        const estado = conversa.get(key);
+        estado.pausado = true;
+        estado.aguardandoAtendente = false;
+        estado.contadorAvisoEspera = 0;
+        conversa.set(key, estado);
         log({ tipo: 'pausado_por_humano', conversationId: convId, senderId });
       }
       return;
@@ -97,13 +119,26 @@ app.post('/webhook/chatwoot', async (req, res) => {
       const estado = conversa.get(convKey);
 
       if (estado.pausado) {
+        // Aguardando atendente humano pegar a conversa apos transferencia
+        if (estado.aguardandoAtendente && (estado.contadorAvisoEspera || 0) < MAX_AVISOS_ESPERA) {
+          await sendMessage(conversationId, msgAguardando(estado.equipePendente));
+          estado.contadorAvisoEspera = (estado.contadorAvisoEspera || 0) + 1;
+          conversa.set(convKey, estado);
+          log({ tipo: 'aviso_espera', conversationId, contador: estado.contadorAvisoEspera });
+          return;
+        }
         log({ tipo: 'ignorado', motivo: 'pausado', conversationId });
         return;
       }
 
       if (ehMensagemHumano(texto)) {
-        conversa.pausar(convKey);
-        await sendMessage(conversationId, 'Vou avisar a recepcao, em breve alguem fala com voce.');
+        const e = conversa.get(convKey);
+        e.pausado = true;
+        e.aguardandoAtendente = true;
+        e.contadorAvisoEspera = 0;
+        e.equipePendente = "Recepção";
+        conversa.set(convKey, e);
+        await sendMessage(conversationId, 'Vou avisar a recepção, em breve alguém fala com você.');
         await handoff(conversationId);
         log({ tipo: 'handoff', conversationId, texto });
         return;
@@ -116,13 +151,16 @@ app.post('/webhook/chatwoot', async (req, res) => {
           .catch(err => log({ tipo: 'crm_erro', conversationId, erro: err.message }));
       }
 
+      estado.ultimaMsgCliente = Date.now();
+      estado.avisoEnviado = false;
+
       const historico = [
         ...estado.mensagens,
         { role: 'user', content: `[Telefone do remetente: ${phoneNumber}] ${texto}` },
       ];
 
       log({ tipo: 'in', conversationId, phoneNumber, texto });
-      const { texto: resposta, mensagens, transferir } = await ai.processar(historico);
+      const { texto: resposta, mensagens, transferir, resumoTransferencia } = await ai.processar(historico);
 
       if (resposta) {
         await sendMessage(conversationId, resposta.trim());
@@ -130,7 +168,17 @@ app.post('/webhook/chatwoot', async (req, res) => {
       }
 
       if (transferir) {
-        conversa.pausar(convKey);
+        const novoEstado = { ...estado, mensagens, pausado: true, aguardandoAtendente: true, contadorAvisoEspera: 0, equipePendente: transferir };
+        conversa.set(convKey, novoEstado);
+        if (resumoTransferencia) {
+          try {
+            const nota = `📋 *Resumo do atendimento (gerado pela Sofia)*\n\n${resumoTransferencia}\n\n*Equipe destino:* ${transferir}`;
+            await postPrivateNote(conversationId, nota);
+            log({ tipo: 'nota_privada', conversationId });
+          } catch (err) {
+            log({ tipo: 'nota_erro', conversationId, erro: err.message });
+          }
+        }
         await assignTeam(conversationId, transferir);
         log({ tipo: 'transferencia', conversationId, equipe: transferir });
       } else {
@@ -141,6 +189,32 @@ app.post('/webhook/chatwoot', async (req, res) => {
     log({ tipo: 'erro', erro: err.message, stack: err.stack });
   }
 });
+
+setInterval(async () => {
+  const agora = Date.now();
+  for (const [convKey, estado] of conversa.entries()) {
+    if (estado.pausado) continue;
+    if (!estado.ultimaMsgCliente) continue;
+
+    const inativo = agora - estado.ultimaMsgCliente;
+    const conversationId = Number(convKey);
+
+    try {
+      if (inativo >= INATIVIDADE_FECHA_MS && estado.avisoEnviado) {
+        await resolverConversa(conversationId);
+        conversa.reset(convKey);
+        log({ tipo: 'inatividade_fechado', conversationId });
+      } else if (inativo >= INATIVIDADE_AVISO_MS && !estado.avisoEnviado) {
+        await sendMessage(conversationId, MSG_AVISO_INATIVIDADE);
+        estado.avisoEnviado = true;
+        conversa.set(convKey, estado);
+        log({ tipo: 'inatividade_aviso', conversationId });
+      }
+    } catch (err) {
+      log({ tipo: 'inatividade_erro', conversationId, erro: err.message });
+    }
+  }
+}, 30 * 1000);
 
 const PORT = process.env.PORT || 3100;
 app.listen(PORT, () => log({ tipo: 'startup', port: PORT, mode: 'chatwoot', model: process.env.OPENAI_MODEL || 'gpt-4o-mini' }));
