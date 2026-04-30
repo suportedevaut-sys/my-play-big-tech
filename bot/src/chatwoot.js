@@ -38,6 +38,17 @@ export async function resolverConversa(conversationId) {
   );
 }
 
+export async function unassignTeam(conversationId) {
+  try {
+    await client.post(
+      `/api/v1/accounts/${accountId}/conversations/${conversationId}/assignments`,
+      { team_id: null }
+    );
+  } catch (e) {
+    // ignora erro se ja estava sem time
+  }
+}
+
 export async function assignTeam(conversationId, teamName) {
   const { data: teams } = await client.get(
     `/api/v1/accounts/${accountId}/teams`

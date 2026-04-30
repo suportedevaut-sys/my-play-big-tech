@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import * as ai from './ai.js';
 import * as conversa from './conversation.js';
-import { sendMessage, handoff, assignTeam, downloadAttachment, resolverConversa, postPrivateNote } from './chatwoot.js';
+import { sendMessage, handoff, assignTeam, unassignTeam, downloadAttachment, resolverConversa, postPrivateNote } from './chatwoot.js';
 import { transcreverBase64 } from './transcribe.js';
 import { registrarNovoLead } from './twenty.js';
 
@@ -133,15 +133,27 @@ app.post('/webhook/chatwoot', async (req, res) => {
 
       if (ehMensagemHumano(texto)) {
         const e = conversa.get(convKey);
+        // Determina equipe pelo historico (novo → Tayna, existente → Recepção)
+        const txtConv = (e.mensagens || []).map(m => typeof m.content === 'string' ? m.content : '').join(' ').toLowerCase();
+        const ehExistente = /\b(já sou cliente|sou cliente|ja sou cliente|já vim|ja vim|já faço|ja faco)\b/.test(txtConv);
+        const equipeHumano = ehExistente ? 'Recepção' : 'Tayna';
         e.pausado = true;
         e.aguardandoAtendente = true;
         e.contadorAvisoEspera = 0;
-        e.equipePendente = "Recepção";
+        e.equipePendente = equipeHumano;
         conversa.set(convKey, e);
-        await sendMessage(conversationId, 'Vou avisar a recepção, em breve alguém fala com você.');
+        const msgHumano = ehExistente
+          ? 'Vou avisar a recepção, em breve alguém fala com você.'
+          : 'Vou te encaminhar para a Tayna, em breve ela fala com você.';
+        await sendMessage(conversationId, msgHumano);
         await handoff(conversationId);
-        log({ tipo: 'handoff', conversationId, texto });
+        log({ tipo: 'handoff', conversationId, texto, equipe: equipeHumano });
         return;
+      }
+
+      if (estado.mensagens.length === 0) {
+        // Conversa nova: desatribui qualquer time herdado de transferencia anterior
+        unassignTeam(conversationId).catch(err => log({ tipo: 'unassign_erro', conversationId, erro: err.message }));
       }
 
       if (estado.mensagens.length === 0 && phoneNumber) {
