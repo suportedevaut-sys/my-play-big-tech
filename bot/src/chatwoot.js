@@ -54,7 +54,16 @@ export async function assignTeam(conversationId, teamName) {
     `/api/v1/accounts/${accountId}/teams`
   );
   const team = teams.find(t => t.name.toLowerCase() === teamName.toLowerCase());
-  if (!team) return;
+  if (!team) {
+    console.log(JSON.stringify({
+      ts: new Date().toISOString(),
+      tipo: 'assign_team_falha',
+      conversationId,
+      teamName,
+      timesDisponiveis: teams.map(t => t.name),
+    }));
+    return;
+  }
   await client.post(
     `/api/v1/accounts/${accountId}/conversations/${conversationId}/assignments`,
     { team_id: team.id }
